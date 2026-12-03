@@ -76,12 +76,21 @@ def prepare_clean_cookie_file() -> Path | None:
     candidate_inputs = [COOKIE_FILE, BASE_DIR.parent / "input_cookie.txt"]
     for c_file in candidate_inputs:
         if c_file.exists() and c_file.stat().st_size > 20:
-            raw_text = c_file.read_text(encoding="utf-8", errors="ignore").strip()
+            raw_text = c_file.read_text(encoding="utf-8-sig", errors="ignore").lstrip("\ufeff").strip()
             lines = [l for l in raw_text.splitlines() if l.strip() and not l.strip().startswith("#")]
             if lines:
                 if any("\t" in l for l in lines) or any("# netscape" in l.lower() for l in raw_text.splitlines()):
                     idx = raw_text.find("# Netscape")
-                    clean_content = (raw_text[idx:] if idx != -1 else "# Netscape HTTP Cookie File\n" + raw_text).strip() + "\n"
+                    base_lines = (raw_text[idx:] if idx != -1 else raw_text).splitlines()
+                    extra_lines = []
+                    for l in base_lines:
+                        if l.strip() and not l.strip().startswith("#") and "\t" in l:
+                            parts = l.split("\t")
+                            if parts[0].lstrip(".") == "x.com" and len(parts) >= 7:
+                                extra_lines.append(".twitter.com\t" + "\t".join(parts[1:]))
+                    clean_content = ("# Netscape HTTP Cookie File\n" + "\n".join(
+                        [l for l in base_lines if not l.strip().lower().startswith("# netscape")] + extra_lines
+                    )).strip() + "\n"
                 else:
                     cookie_str = raw_text
                     if cookie_str.lower().startswith("cookie:"):
@@ -120,9 +129,9 @@ def load_profiles_and_settings():
     dari_tanggal = ""
     sampai_tanggal = ""
 
-    with open(TXT_FILE, "r", encoding="utf-8") as f:
+    with open(TXT_FILE, "r", encoding="utf-8-sig") as f:
         for line in f:
-            line = line.strip()
+            line = line.strip().lstrip("\ufeff").strip()
             if not line or line.startswith("#"):
                 continue
 

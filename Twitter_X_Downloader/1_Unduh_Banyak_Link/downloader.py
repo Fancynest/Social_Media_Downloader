@@ -90,12 +90,21 @@ def prepare_clean_cookie_file() -> Path | None:
     candidate_inputs = [COOKIE_FILE, BASE_DIR.parent / "input_cookie.txt"]
     for c_file in candidate_inputs:
         if c_file.exists() and c_file.stat().st_size > 20:
-            raw_text = c_file.read_text(encoding="utf-8", errors="ignore").strip()
+            raw_text = c_file.read_text(encoding="utf-8-sig", errors="ignore").lstrip("\ufeff").strip()
             lines = [l for l in raw_text.splitlines() if l.strip() and not l.strip().startswith("#")]
             if lines:
                 if any("\t" in l for l in lines) or any("# netscape" in l.lower() for l in raw_text.splitlines()):
                     idx = raw_text.find("# Netscape")
-                    clean_content = (raw_text[idx:] if idx != -1 else "# Netscape HTTP Cookie File\n" + raw_text).strip() + "\n"
+                    base_lines = (raw_text[idx:] if idx != -1 else raw_text).splitlines()
+                    extra_lines = []
+                    for l in base_lines:
+                        if l.strip() and not l.strip().startswith("#") and "\t" in l:
+                            parts = l.split("\t")
+                            if parts[0].lstrip(".") == "x.com" and len(parts) >= 7:
+                                extra_lines.append(".twitter.com\t" + "\t".join(parts[1:]))
+                    clean_content = ("# Netscape HTTP Cookie File\n" + "\n".join(
+                        [l for l in base_lines if not l.strip().lower().startswith("# netscape")] + extra_lines
+                    )).strip() + "\n"
                 else:
                     cookie_str = raw_text
                     if cookie_str.lower().startswith("cookie:"):
@@ -359,8 +368,17 @@ def download_with_gallery_dl(url: str, cookie_file: Path | None) -> bool:
         cmd.extend(["--cookies", str(cookie_file)])
     try:
         proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=120)
-        return proc.returncode == 0
-    except Exception:
+        if proc.returncode == 0:
+            lines = [l.strip() for l in (proc.stdout or "").splitlines() if l.strip()]
+            if lines:
+                print(f"     [✓] Tersimpan via gallery-dl ({Path(lines[-1].lstrip('# ')).name})")
+            return True
+        err_lines = [l.strip() for l in (proc.stdout or "").splitlines() if "error" in l.lower() or "warning" in l.lower()]
+        if err_lines:
+            print(f"     [!] gallery-dl: {err_lines[-1]}")
+        return False
+    except Exception as e:
+        print(f"     [!] gallery-dl error: {e}")
         return False
 
 
@@ -382,6 +400,9 @@ def download_with_ytdlp(url: str, ytdlp_bin: str, cookie_file: Path | None) -> b
     if res.returncode == 0:
         print("     [✓] Berhasil diunduh via yt-dlp!")
         return True
+    err_lines = [l.strip() for l in (res.stdout or "").splitlines() if "error" in l.lower()]
+    if err_lines:
+        print(f"     [!] yt-dlp: {err_lines[-1]}")
     return False
 
 
@@ -392,10 +413,10 @@ def load_links():
         return []
 
     links = []
-    with open(TXT_FILE, "r", encoding="utf-8") as f:
+    with open(TXT_FILE, "r", encoding="utf-8-sig") as f:
         for line in f:
-            line = line.strip()
-            if not line or line.startswith("#"):
+            line = line.strip().lstrip("\ufeff").strip()
+            if not line or line.startswith("#") or not re.match(r'^https?://', line, re.I):
                 continue
             links.append(clean_url(line))
     return links
@@ -439,14 +460,24 @@ def main():
             success_count += 1
             continue
 
-        ok = try_download_twitter_api(url)
-        if not ok:
-            print("     [*] Direct resolver gagal/konten privat. Mencoba gallery-dl...")
+        ok = False
+        if cookie_file:
+            print("     [*] Mengunduh via gallery-dl (dengan cookies)...")
             ok = download_with_gallery_dl(url, cookie_file)
-
-        if not ok:
-            print("     [*] Mencoba yt-dlp...")
-            ok = download_with_ytdlp(url, ytdlp_bin, cookie_file)
+            if not ok:
+                print("     [*] Mencoba yt-dlp (dengan cookies)...")
+                ok = download_with_ytdlp(url, ytdlp_bin, cookie_file)
+            if not ok:
+                print("     [*] Mencoba Direct API resolver...")
+                ok = try_download_twitter_api(url)
+        else:
+            ok = try_download_twitter_api(url)
+            if not ok:
+                print("     [*] Direct resolver gagal/butuh login. Mencoba gallery-dl...")
+                ok = download_with_gallery_dl(url, cookie_file)
+            if not ok:
+                print("     [*] Mencoba yt-dlp...")
+                ok = download_with_ytdlp(url, ytdlp_bin, cookie_file)
 
         if ok:
             append_archive(tweet_id)
