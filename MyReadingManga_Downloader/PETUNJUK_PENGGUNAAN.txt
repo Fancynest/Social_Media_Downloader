@@ -1,0 +1,9 @@
+PANDUAN PENGGUNAAN: MYREADINGMANGA HIGH-RES PDF DOWNLOADER
+==========================================================
+
+1. Buka https://myreadingmanga.info di Chrome/Edge dan selesaikan verifikasi "Verification Required".
+2. Ekspor cookie situs tersebut (Get cookies.txt LOCALLY) -> klik BUKA_INPUT_COOKIE.bat -> tempel lalu Ctrl+S.
+3. Klik BUKA_INPUT_LINK.bat -> tempel tautan manga (1 per baris) -> Ctrl+S.
+4. Klik ganda UNDUH_MANGA.bat.
+5. Halaman 1, 2, 3, dst. akan otomatis diikuti dan digabung menjadi 1 file .pdf resolusi penuh di folder:
+   Hasil_Download/
