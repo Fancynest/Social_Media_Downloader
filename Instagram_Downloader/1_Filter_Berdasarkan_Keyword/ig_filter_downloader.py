@@ -664,7 +664,10 @@ def main():
 
         try:
             profile = instaloader.Profile.from_username(loader.context, target)
-            full_name = getattr(profile, "full_name", target)
+            try:
+                full_name = profile.full_name
+            except Exception:
+                full_name = target
             try:
                 media_count = profile.mediacount
             except Exception:

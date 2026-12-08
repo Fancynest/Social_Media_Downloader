@@ -34,7 +34,7 @@ def prepare_clean_cookie_file() -> Path | None:
     candidate_inputs = [COOKIE_INPUT, BASE_DIR.parent / "input_cookie.txt"]
     for c_in in candidate_inputs:
         if c_in.exists() and c_in.stat().st_size > 20:
-            raw_text = c_in.read_text(encoding="utf-8", errors="ignore").strip()
+            raw_text = c_in.read_text(encoding="utf-8-sig", errors="ignore").lstrip("\ufeff").strip()
             lines = [l for l in raw_text.splitlines() if l.strip() and not l.strip().startswith("#")]
             if lines:
                 if any("\t" in l for l in lines) or any("# netscape" in l.lower() for l in raw_text.splitlines()):
@@ -82,9 +82,9 @@ def load_links():
         return []
 
     links = []
-    with open(TXT_FILE, "r", encoding="utf-8") as f:
+    with open(TXT_FILE, "r", encoding="utf-8-sig") as f:
         for line in f:
-            line = line.strip()
+            line = line.strip().lstrip("\ufeff").strip()
             if not line or line.startswith("#"):
                 continue
             links.append(clean_url(line))

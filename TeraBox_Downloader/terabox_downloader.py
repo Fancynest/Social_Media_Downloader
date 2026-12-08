@@ -77,11 +77,11 @@ def parse_cookies():
         return cookies
 
     try:
-        with open(COOKIE_FILE, "r", encoding="utf-8", errors="ignore") as f:
+        with open(COOKIE_FILE, "r", encoding="utf-8-sig", errors="ignore") as f:
             lines = f.readlines()
         
         for line in lines:
-            line = line.strip()
+            line = line.strip().lstrip("\ufeff").strip()
             if not line or line.startswith("#"):
                 continue
             # Format Netscape HTTP Cookie File
@@ -379,9 +379,15 @@ def download_with_python_stream(session, dlink, file_path, total_size=0):
                 print(f"     [x] Server merespon kode: {r.status_code}")
                 return False
 
+            # Jika server mengabaikan header Range (balas 200 OK penuh), reset agar tidak menduplikasi file
+            if r.status_code == 200 and downloaded > 0:
+                downloaded = 0
+                mode = "wb"
+
+            initial_offset = downloaded
             content_len = r.headers.get('content-length')
             if content_len:
-                total_size = downloaded + int(content_len)
+                total_size = initial_offset + int(content_len)
 
             start_time = time.time()
             last_print = 0
@@ -394,7 +400,7 @@ def download_with_python_stream(session, dlink, file_path, total_size=0):
                         if now - last_print > 0.5:
                             last_print = now
                             elapsed = now - start_time if (now - start_time) > 0 else 0.001
-                            speed = (downloaded - (downloaded if mode == 'wb' else 0)) / elapsed
+                            speed = (downloaded - initial_offset) / elapsed
                             pct = (downloaded / total_size * 100) if total_size else 0
                             bar = ('#' * int(pct // 5)).ljust(20, '-')
                             sys.stdout.write(
@@ -501,9 +507,9 @@ def main():
     # Membaca daftar tautan
     links = []
     if os.path.exists(LINKS_FILE):
-        with open(LINKS_FILE, "r", encoding="utf-8", errors="ignore") as f:
+        with open(LINKS_FILE, "r", encoding="utf-8-sig", errors="ignore") as f:
             for line in f:
-                l = line.strip()
+                l = line.strip().lstrip("\ufeff").strip()
                 if l and not l.startswith("#"):
                     links.append(l)
 

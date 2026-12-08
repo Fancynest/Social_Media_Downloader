@@ -59,7 +59,7 @@ def ensure_templates():
 def prepare_clean_cookie_file() -> Optional[Path]:
     """Mendeteksi dan menyiapkan cookie jika pengguna mengisi input_cookie.txt."""
     if COOKIE_INPUT.exists() and COOKIE_INPUT.stat().st_size > 20:
-        raw_text = COOKIE_INPUT.read_text(encoding="utf-8", errors="ignore").strip()
+        raw_text = COOKIE_INPUT.read_text(encoding="utf-8-sig", errors="ignore").lstrip("\ufeff").strip()
         lines = [l for l in raw_text.splitlines() if l.strip() and not l.strip().startswith("#")]
         if lines:
             if any("\t" in l for l in lines) or "# netscape" in raw_text.lower():
@@ -91,9 +91,9 @@ def load_links() -> List[str]:
     """Membaca daftar URL dari input_links.txt."""
     ensure_templates()
     links = []
-    with open(TXT_FILE, "r", encoding="utf-8", errors="ignore") as f:
+    with open(TXT_FILE, "r", encoding="utf-8-sig", errors="ignore") as f:
         for line in f:
-            raw = line.strip()
+            raw = line.strip().lstrip("\ufeff").strip()
             if not raw or raw.startswith("#"):
                 continue
             cleaned = clean_url(raw)
