@@ -67,7 +67,9 @@ echo.
 echo =====================================================================
 echo [OK] SEMUA PERSIAPAN SELESAI!
 echo =====================================================================
-echo Anda sekarang bisa langsung klik MULAI_APP.bat di folder utama
+echo Anda sekarang bisa membuka folder Aplikasi_Downloader\:
+echo   - 1_BUKA_TAMPILAN_WEB.bat   (Tampilan Web Lokal di Browser)
+echo   - 2_BUKA_MENU_TERMINAL.bat  (Menu Terminal Berwarna Semua Platform)
 echo atau membuka folder downloader masing-masing:
 echo   1. YouTube_Downloader/
 echo   2. Instagram_Downloader/
@@ -78,7 +80,7 @@ echo   6. TeraBox_Downloader/ (Master Original Lossless 16-Thread)
 echo   7. MyReadingManga_Downloader/ (High-Res PDF)
 echo   8. Followers_Scraper/
 echo.
-echo Lalu klik MULAI_APP.bat atau launcher .bat di folder terkait.
+echo Lalu jalankan .bat di dalam Aplikasi_Downloader\ atau folder terkait.
 echo =====================================================================
 echo.
 pause

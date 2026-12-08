@@ -7,11 +7,13 @@ import random
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Optional
+import requests
 
-_ui_root = Path(__file__).resolve().parent.parent.parent
+_ui_root = Path(__file__).resolve().parent.parent.parent / "Aplikasi_Downloader"
 if str(_ui_root) not in sys.path:
     sys.path.insert(0, str(_ui_root))
-from ui_theme import print_banner, print_kv_panel, print_summary_table
+from tema_warna_terminal import print_banner, print_kv_panel, print_summary_table, resolve_module_paths
 
 if sys.platform.startswith("win"):
     try:
@@ -168,11 +170,10 @@ def _patch_instaloader():
 _patch_instaloader()
 
 BASE_DIR = Path(__file__).resolve().parent
-LINKS_FILE = BASE_DIR / "link_instagram.txt"
-HISTORY_FILE = BASE_DIR / "download_history.txt"
-OUTPUT_DIR = BASE_DIR / "Hasil_Download"
-SESSION_FILE = BASE_DIR / "session.dat"
-USER_FILE = BASE_DIR / "session_user.txt"
+_DATA_DIR, OUTPUT_DIR, LINKS_FILE, _ISOLATED_APP = resolve_module_paths(BASE_DIR, "link_instagram.txt")
+HISTORY_FILE = _DATA_DIR / "download_history.txt"
+SESSION_FILE = _DATA_DIR / "session.dat"
+USER_FILE = _DATA_DIR / "session_user.txt"
 
 
 def find_ytdlp():
@@ -205,6 +206,7 @@ def load_history():
 
 def append_history(item: str):
     try:
+        HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
         with open(HISTORY_FILE, "a", encoding="utf-8") as f:
             f.write(f"{item}\n")
     except Exception:
@@ -226,11 +228,12 @@ def get_instaloader_instance(save_caption: bool = False):
         post_metadata_txt_pattern="{caption}" if save_caption else "",
         filename_pattern="{date_utc:%Y-%m-%d_%H-%M-%S}_{shortcode}",
     )
-    session_locations = [
-        (SESSION_FILE, USER_FILE),
-        (BASE_DIR.parent / "session.dat", BASE_DIR.parent / "session_user.txt"),
-        (BASE_DIR.parent / "1_Filter_Berdasarkan_Keyword" / "session.dat", BASE_DIR.parent / "1_Filter_Berdasarkan_Keyword" / "session_user.txt"),
-    ]
+    session_locations = [(SESSION_FILE, USER_FILE)] + (
+        [] if _ISOLATED_APP else [
+            (BASE_DIR.parent / "session.dat", BASE_DIR.parent / "session_user.txt"),
+            (BASE_DIR.parent / "1_Filter_Berdasarkan_Keyword" / "session.dat", BASE_DIR.parent / "1_Filter_Berdasarkan_Keyword" / "session_user.txt"),
+        ]
+    )
     for s_file, u_file in session_locations:
         if s_file.exists() and u_file.exists():
             try:

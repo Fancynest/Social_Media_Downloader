@@ -2,7 +2,7 @@
 
 Tool otomatisasi pengunduh media untuk **YouTube, Instagram, X (Twitter), dan TikTok** berbasis Python. Ringan, cepat, dan sangat mudah digunakan langsung melalui berkas batch (`.bat`) di Windows.
 
-> **Plug & Play + Web UI & Terminal Hub:** Klik 2x `BUKA_WEB_UI.bat` untuk membuka **Antarmuka Web Lokal** di browser (`localhost:8765`) untuk antrean semua platform, riwayat, dan pengelola cookie — atau klik `MULAI_APP.bat` untuk **Terminal Control Hub berwarna** / langsung jalankan `.bat` di masing-masing folder!
+> **Plug & Play + Aplikasi Terpisah (Web UI & Menu Terminal):** Buka folder `Aplikasi_Downloader/` lalu klik 2x `1_BUKA_TAMPILAN_WEB.bat` untuk **Antarmuka Web Lokal** di browser (`localhost:8765`), atau `2_BUKA_MENU_TERMINAL.bat` untuk **Menu Terminal berwarna**. Semua hasil unduhan (`Aplikasi_Downloader/Hasil_Download/`) serta cookie/riwayatnya (`Aplikasi_Downloader/Data/`) **terpisah total** dari folder skrip lama — atau Anda tetap bisa menjalankan `.bat` di masing-masing folder seperti biasa!
 
 ---
 
@@ -64,12 +64,15 @@ Tool otomatisasi pengunduh media untuk **YouTube, Instagram, X (Twitter), dan Ti
 
 ```text
 Social_Media_Downloader/
-├── BUKA_WEB_UI.bat                           # Antarmuka Web Lokal modern di browser (localhost:8765)
-├── web_ui.py                                 # Server HTTP lokal terhubung ke seluruh engine modul
-├── web_ui.html                               # Halaman antarmuka grafis ringan
-├── MULAI_APP.bat                             # Terminal Dashboard Hub Berwarna
-├── app_hub.py                                # Launcher UI interaktif untuk seluruh 12 modul
-├── ui_theme.py                               # Tema Rich UI (Panels, Gradient Header, Tables)
+├── Aplikasi_Downloader/                      # Aplikasi gabungan terpisah (Web Browser & Menu Terminal)
+│   ├── 1_BUKA_TAMPILAN_WEB.bat               # Buka antarmuka web lokal di browser (localhost:8765)
+│   ├── 2_BUKA_MENU_TERMINAL.bat              # Buka menu terminal berwarna untuk semua platform
+│   ├── server_tampilan_web.py                # Server HTTP lokal terhubung ke seluruh engine modul
+│   ├── tampilan_web.html                     # Halaman antarmuka web (Antrean, Riwayat, Akun & Cookie Web)
+│   ├── menu_terminal.py                      # Launcher terminal interaktif untuk 12 modul
+│   ├── tema_warna_terminal.py                # Tema Rich UI + helper isolasi path Aplikasi_Downloader
+│   ├── Hasil_Download/                       # Semua hasil download dari Aplikasi_Downloader (otomatis)
+│   └── Data/                                 # Cookie, sesi, & riwayat khusus Aplikasi_Downloader (otomatis)
 ├── 1_SETUP_SEKALI_KLIK.bat                   # Setup otomatis library & dependensi sekali klik
 │
 ├── YouTube_Downloader/

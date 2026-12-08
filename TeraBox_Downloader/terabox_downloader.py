@@ -17,10 +17,10 @@ from urllib.parse import urlparse, parse_qs, unquote
 from datetime import datetime
 from pathlib import Path
 
-_ui_root = Path(__file__).resolve().parent.parent
+_ui_root = Path(__file__).resolve().parent.parent / "Aplikasi_Downloader"
 if str(_ui_root) not in sys.path:
     sys.path.insert(0, str(_ui_root))
-from ui_theme import print_banner, print_kv_panel, print_summary_table
+from tema_warna_terminal import print_banner, print_kv_panel, print_summary_table, resolve_module_paths
 
 try:
     from curl_cffi import requests
@@ -29,12 +29,14 @@ except ImportError:
 
 # Konfigurasi Direktori
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DOWNLOAD_DIR = os.path.join(BASE_DIR, "Hasil_Download")
-LINKS_FILE = os.path.join(BASE_DIR, "input_links.txt")
-COOKIE_FILE = os.path.join(BASE_DIR, "input_cookie.txt")
-HISTORY_FILE = os.path.join(BASE_DIR, "download_history.txt")
+_DATA_DIR, _OUT_DIR, _LINKS_PATH, _ISOLATED_APP = resolve_module_paths(BASE_DIR, "input_links.txt")
+DOWNLOAD_DIR = str(_OUT_DIR)
+LINKS_FILE = str(_LINKS_PATH)
+COOKIE_FILE = os.path.join(str(_DATA_DIR), "input_cookie.txt")
+HISTORY_FILE = os.path.join(str(_DATA_DIR), "download_history.txt")
 
-os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+if not _ISOLATED_APP:
+    os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
 
@@ -73,6 +75,7 @@ def save_history(file_name, file_size, source_url):
     """Menyimpan file yang berhasil diunduh ke riwayat."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     size_str = format_size(file_size)
+    os.makedirs(os.path.dirname(HISTORY_FILE), exist_ok=True)
     with open(HISTORY_FILE, "a", encoding="utf-8") as f:
         f.write(f"{file_name} | {size_str} | {source_url} | {now}\n")
 
@@ -494,6 +497,7 @@ def process_single_link(session, raw_url, cookies_dict, history):
 
 def main():
     print_banner("TERABOX MASTER ORIGINAL DOWNLOADER", "Lossless Bit-for-Bit • curl_cffi Chrome • aria2c 16-Thread • Folder Crawl", accent="green")
+    os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 
     cookies_dict = parse_cookies()
     session = create_session(cookies_dict)

@@ -16,10 +16,10 @@ from datetime import datetime, date
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Tuple
 
-_ui_root = Path(__file__).resolve().parent.parent.parent
+_ui_root = Path(__file__).resolve().parent.parent.parent / "Aplikasi_Downloader"
 if str(_ui_root) not in sys.path:
     sys.path.insert(0, str(_ui_root))
-from ui_theme import print_banner, print_kv_panel, print_summary_table
+from tema_warna_terminal import print_banner, print_kv_panel, print_summary_table, resolve_module_paths
 
 try:
     import requests
@@ -180,11 +180,10 @@ def _patch_instaloader():
 _patch_instaloader()
 
 BASE_DIR = Path(__file__).parent.resolve()
-OUTPUT_DIR = BASE_DIR / "Hasil_Download"
-CONFIG_FILE = BASE_DIR / "input_target.txt"
-COOKIE_FILE = BASE_DIR / "input_cookie.txt"
-SESSION_FILE = BASE_DIR / "session.dat"
-USER_FILE = BASE_DIR / "session_user.txt"
+_DATA_DIR, OUTPUT_DIR, CONFIG_FILE, _ISOLATED_APP = resolve_module_paths(BASE_DIR, "input_target.txt")
+COOKIE_FILE = _DATA_DIR / "input_cookie.txt"
+SESSION_FILE = _DATA_DIR / "session.dat"
+USER_FILE = _DATA_DIR / "session_user.txt"
 
 
 def extract_username(url_or_username: str) -> str:
@@ -526,11 +525,12 @@ def get_instaloader_instance(save_caption: bool = False, media_type: str = "semu
         filename_pattern="{date_utc:%Y-%m-%d_%H-%M-%S}_{shortcode}",
     )
 
-    session_candidates = [
-        (SESSION_FILE, USER_FILE),
-        (BASE_DIR.parent / "session.dat", BASE_DIR.parent / "session_user.txt"),
-        (BASE_DIR.parent / "1_Filter_Berdasarkan_Keyword" / "session.dat", BASE_DIR.parent / "1_Filter_Berdasarkan_Keyword" / "session_user.txt"),
-    ]
+    session_candidates = [(SESSION_FILE, USER_FILE)] + (
+        [] if _ISOLATED_APP else [
+            (BASE_DIR.parent / "session.dat", BASE_DIR.parent / "session_user.txt"),
+            (BASE_DIR.parent / "1_Filter_Berdasarkan_Keyword" / "session.dat", BASE_DIR.parent / "1_Filter_Berdasarkan_Keyword" / "session_user.txt"),
+        ]
+    )
 
     for s_file, u_file in session_candidates:
         if s_file.exists() and u_file.exists():

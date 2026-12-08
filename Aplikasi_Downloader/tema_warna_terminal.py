@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Shared Rich UI Theme for Social Media Downloader Suite
-======================================================
+Tema Warna & Panel Terminal Bersama untuk Social Media Downloader Suite
+========================================================================
 Menyediakan tampilan terminal berwarna (Panels, Tables, Status Badges, Gradient Header)
 secara terpusat agar seluruh modul terlihat seragam, bersih, dan mudah dibaca.
 """
@@ -152,3 +152,21 @@ def rule(color: str = "bright_black"):
         console.rule(style=color)
     else:
         print("-" * 65)
+
+
+def resolve_module_paths(base_dir, default_links: Optional[str] = None):
+    """Mengembalikan (data_dir, output_dir, links_file, is_isolated) untuk mode Aplikasi_Downloader."""
+    from pathlib import Path
+    b = Path(base_dir)
+    env_data = os.environ.get("SMD_DATA_DIR", "").strip()
+    env_out = os.environ.get("SMD_OUTPUT_DIR", "").strip()
+    env_links = os.environ.get("SMD_LINKS_FILE", "").strip()
+    is_iso = bool(env_data or env_out or os.environ.get("SMD_ISOLATED_APP", "").strip())
+    data_dir = Path(env_data) if env_data else b
+    out_dir = Path(env_out) if env_out else (b / "Hasil_Download")
+    links_file = Path(env_links) if env_links else ((data_dir / default_links) if default_links else None)
+    if env_data:
+        data_dir.mkdir(parents=True, exist_ok=True)
+    if env_links and links_file is not None:
+        links_file.parent.mkdir(parents=True, exist_ok=True)
+    return data_dir, out_dir, links_file, is_iso

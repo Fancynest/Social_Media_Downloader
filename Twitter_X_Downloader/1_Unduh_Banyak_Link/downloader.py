@@ -19,10 +19,10 @@ from datetime import datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-_ui_root = Path(__file__).resolve().parent.parent.parent
+_ui_root = Path(__file__).resolve().parent.parent.parent / "Aplikasi_Downloader"
 if str(_ui_root) not in sys.path:
     sys.path.insert(0, str(_ui_root))
-from ui_theme import print_banner, print_kv_panel, print_summary_table
+from tema_warna_terminal import print_banner, print_kv_panel, print_summary_table, resolve_module_paths
 
 if sys.platform == "win32":
     try:
@@ -32,11 +32,10 @@ if sys.platform == "win32":
         pass
 
 BASE_DIR = Path(__file__).resolve().parent
-TXT_FILE = BASE_DIR / "link_video.txt"
-OUTPUT_DIR = BASE_DIR / "Hasil_Download"
-ARCHIVE_FILE = BASE_DIR / "download_history.txt"
-COOKIE_FILE = BASE_DIR / "input_cookie.txt"
-COOKIE_ACTIVE = BASE_DIR / ".cookies_active.txt"
+_DATA_DIR, OUTPUT_DIR, TXT_FILE, _ISOLATED_APP = resolve_module_paths(BASE_DIR, "link_video.txt")
+ARCHIVE_FILE = _DATA_DIR / "download_history.txt"
+COOKIE_FILE = _DATA_DIR / "input_cookie.txt"
+COOKIE_ACTIVE = _DATA_DIR / ".cookies_active.txt"
 
 
 def find_ytdlp() -> str:
@@ -92,7 +91,7 @@ def append_archive(identifier: str):
 
 
 def prepare_clean_cookie_file() -> Path | None:
-    candidate_inputs = [COOKIE_FILE, BASE_DIR.parent / "input_cookie.txt"]
+    candidate_inputs = [COOKIE_FILE] + ([] if _ISOLATED_APP else [BASE_DIR.parent / "input_cookie.txt"])
     for c_file in candidate_inputs:
         if c_file.exists() and c_file.stat().st_size > 20:
             raw_text = c_file.read_text(encoding="utf-8-sig", errors="ignore").lstrip("\ufeff").strip()

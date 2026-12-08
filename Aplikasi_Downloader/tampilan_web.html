@@ -75,18 +75,23 @@ tr[data-s=failed] .track i{background:var(--err)}
 
 /* accounts */
 .acc{border-top:1px solid var(--line)}
-.arow{display:grid;grid-template-columns:160px 1fr 160px 96px;gap:16px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line)}
-.arow .k{font-weight:500}
+.arow{display:grid;grid-template-columns:180px 1fr 140px auto;gap:16px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line)}
+.arow .k{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arow .v{color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.arow button{justify-self:end;border:1px solid var(--line2);border-radius:5px;padding:3px 10px;font-size:12px;color:var(--dim)}
-.arow button:hover{color:var(--text);border-color:var(--dim)}
+.arow-acts{display:flex;gap:6px;justify-content:flex-end}
+.btn-row{border:1px solid var(--line2);border-radius:5px;padding:3px 10px;font-size:12px;color:var(--dim)}
+.btn-row:hover{color:var(--text);border-color:var(--dim)}
+.btn-del:hover{color:var(--err);border-color:var(--err)}
 .cedit{padding:12px 4px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.cedit input.dom{width:100%;max-width:480px;background:var(--panel);border:1px solid var(--line2);border-radius:5px;padding:6px 10px;font:12.5px ui-monospace,Consolas,monospace;outline:0}
+.cedit input.dom:focus{border-color:var(--accent)}
 .cedit textarea{width:100%;height:110px;background:var(--panel);border:1px solid var(--line2);border-radius:5px;padding:8px 10px;font:12px/1.5 ui-monospace,Consolas,monospace;outline:0;resize:vertical}
 .cedit textarea:focus{border-color:var(--accent)}
-.cedit-bar{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.cedit-bar{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 .btn-sec{border:1px solid var(--line2);border-radius:5px;padding:4px 12px;font-size:12px;color:var(--dim)}
 .btn-sec:hover{color:var(--text)}
 .btn-pri{background:var(--text);color:var(--bg);font-weight:500;border-radius:5px;padding:4px 12px;font-size:12px}
+.err-msg{color:var(--err);font-size:12px}
 
 footer{height:30px;border-top:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:0 24px;font-size:11.5px;color:var(--faint)}
 footer .r{margin-left:auto}
@@ -110,7 +115,7 @@ footer .r{margin-left:auto}
     <button data-v="hist" aria-selected="false">Riwayat</button>
     <button data-v="acc" aria-selected="false">Akun</button>
   </nav>
-  <div class="path mono"><span id="root-path">D:\Social_Media_Downloader</span><button onclick="openFolder('')">Buka folder</button></div>
+  <div class="path mono"><span id="root-path">Aplikasi_Downloader\Hasil_Download</span><button onclick="openFolder('')">Buka folder</button></div>
 </header>
 
 <main>
@@ -146,8 +151,14 @@ footer .r{margin-left:auto}
 </section>
 
 <section id="v-acc" hidden>
-  <div class="sect" style="margin-top:0"><h2>Akun &amp; cookie</h2><span>Disimpan ke input_cookie.txt lokal, tidak pernah di-push ke GitHub</span></div>
+  <div class="sect" style="margin-top:0"><h2>Akun platform utama</h2><span>Disimpan ke Aplikasi_Downloader/Data/ lokal, terpisah total dari folder lama</span></div>
   <div class="acc" id="acc-list"></div>
+
+  <div class="sect">
+    <h2>Cookie situs web lain (Universal)</h2>
+    <button class="btn-row" onclick="openAddWebCookie()">+ Tambah situs</button>
+  </div>
+  <div class="acc" id="web-acc-list"></div>
 </section>
 </main>
 
@@ -160,7 +171,13 @@ footer .r{margin-left:auto}
 <script>
 const $ = s => document.querySelector(s);
 let editingAcc = null;
+let editingWeb = null;
 let cachedAcc = [];
+let cachedWeb = [];
+let webCookieRel = 'Aplikasi_Downloader/Data/Web/input_cookie.txt';
+let webErr = '';
+let webDraftDom = '';
+let webDraftRaw = '';
 
 $('#tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -267,7 +284,7 @@ function renderQueue(tasks) {
       btns += `<button class="ic" onclick="taskAction('${esc(t.id)}','retry')" aria-label="Ulangi" title="Ulangi / Lanjut"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4"/></svg></button>`;
     }
     if (t.output_rel) {
-      btns += `<button class="ic" onclick="openFolder('${esc(t.output_rel)}')" aria-label="Buka folder" title="Buka folder"><svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v9H4z"/></svg></button>`;
+      btns += `<button class="ic" data-folder="${esc(t.output_rel)}" onclick="openFolder(this.dataset.folder)" aria-label="Buka folder" title="Buka folder"><svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v9H4z"/></svg></button>`;
     }
     if (t.status === 'done' || t.status === 'failed' || t.status === 'paused') {
       btns += `<button class="ic" onclick="taskAction('${esc(t.id)}','remove')" aria-label="Hapus" title="Hapus dari daftar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
@@ -304,14 +321,70 @@ function renderAccounts(accounts) {
       <span class="k">${esc(a.label)}</span>
       <span class="v mono">${esc(a.detail)}</span>
       <span class="st ${cls} s">${esc(a.status)}</span>
-      <button onclick="openEditCookie('${esc(a.key)}')">${a.has_data ? 'Ganti' : 'Isi'}</button>
+      <div class="arow-acts"><button class="btn-row" onclick="openEditCookie('${esc(a.key)}')">${a.has_data ? 'Ganti' : 'Isi'}</button></div>
     </div>${editor}`;
   }).join('');
+}
+
+function webEditorHtml(oldDom) {
+  return `<div class="cedit">
+    <input id="wc-dom" class="dom" spellcheck="false" value="${esc(webDraftDom)}" placeholder="Domain situs (opsional jika Netscape), misal: vimeo.com">
+    <textarea id="wc-raw" spellcheck="false" placeholder="Tempel hasil ekspor Netscape (Get cookies.txt LOCALLY) atau Nama=Nilai...">${esc(webDraftRaw)}</textarea>
+    ${webErr ? `<div class="err-msg">${esc(webErr)}</div>` : ''}
+    <div class="cedit-bar">
+      <span class="sub" style="margin-right:auto">${esc(webCookieRel)}</span>
+      <button class="btn-sec" onclick="editingWeb=null;webErr='';renderWebCookies(cachedWeb)">Batal</button>
+      <button class="btn-pri" data-old="${esc(oldDom)}" onclick="saveWebCookie(this.dataset.old)">Simpan</button>
+    </div>
+  </div>`;
+}
+
+function renderWebCookies(items) {
+  cachedWeb = items;
+  const container = $('#web-acc-list');
+  let html = '';
+  if (editingWeb === '__new__') {
+    html += webEditorHtml('');
+  }
+  if (!items.length && editingWeb !== '__new__') {
+    container.innerHTML = '<div class="empty">Belum ada cookie situs web umum. Klik "+ Tambah situs" untuk menambahkan cookie tiap situs.</div>';
+    return;
+  }
+  html += items.map(it => {
+    const ed = (editingWeb === it.domain) ? webEditorHtml(it.domain) : '';
+    return `<div class="arow">
+      <span class="k mono">${esc(it.domain)}</span>
+      <span class="v mono">${esc(it.count)} baris cookie</span>
+      <span class="st ok s">Aktif</span>
+      <div class="arow-acts">
+        <button class="btn-row" data-dom="${esc(it.domain)}" onclick="openEditWebCookie(this.dataset.dom)">Ganti</button>
+        <button class="btn-row btn-del" data-dom="${esc(it.domain)}" onclick="deleteWebCookie(this.dataset.dom)">Hapus</button>
+      </div>
+    </div>${ed}`;
+  }).join('');
+  container.innerHTML = html;
 }
 
 function openEditCookie(key) {
   editingAcc = (editingAcc === key) ? null : key;
   renderAccounts(cachedAcc);
+}
+
+function openAddWebCookie() {
+  webErr = '';
+  webDraftDom = '';
+  webDraftRaw = '';
+  editingWeb = (editingWeb === '__new__') ? null : '__new__';
+  renderWebCookies(cachedWeb);
+}
+
+function openEditWebCookie(dom) {
+  webErr = '';
+  const hit = cachedWeb.find(x => x.domain === dom);
+  webDraftDom = dom;
+  webDraftRaw = hit ? (hit.raw || '') : '';
+  editingWeb = (editingWeb === dom) ? null : dom;
+  renderWebCookies(cachedWeb);
 }
 
 async function saveCookie(key) {
@@ -323,6 +396,39 @@ async function saveCookie(key) {
     body: JSON.stringify({ key, content: ta.value })
   });
   editingAcc = null;
+  fetchState();
+}
+
+async function saveWebCookie(oldDom) {
+  const domEl = $('#wc-dom'), rawEl = $('#wc-raw');
+  if (!domEl || !rawEl) return;
+  webDraftDom = domEl.value;
+  webDraftRaw = rawEl.value;
+  const res = await fetch('/api/web_cookies', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'save', domain: webDraftDom, old_domain: oldDom || '', content: webDraftRaw })
+  });
+  const data = await res.json();
+  if (!res.ok || !data.ok) {
+    webErr = data.error || 'Gagal menyimpan cookie.';
+    renderWebCookies(cachedWeb);
+    return;
+  }
+  webErr = '';
+  webDraftDom = '';
+  webDraftRaw = '';
+  editingWeb = null;
+  fetchState();
+}
+
+async function deleteWebCookie(dom) {
+  await fetch('/api/web_cookies', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'delete', domain: dom })
+  });
+  if (editingWeb === dom) editingWeb = null;
   fetchState();
 }
 
@@ -340,7 +446,7 @@ async function fetchHistory() {
       <td><div class="item">${esc(it.name)}</div><div class="sub mono">${esc(it.folder)}</div></td>
       <td class="c-prog mono">${esc(it.size)}</td>
       <td class="c-stat st">${esc(it.mtime)}</td>
-      <td class="c-act"><button class="ic" onclick="openFolder('${esc(it.open_rel)}')" aria-label="Buka"><svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v9H4z"/></svg></button></td>
+      <td class="c-act"><button class="ic" data-folder="${esc(it.open_rel)}" onclick="openFolder(this.dataset.folder)" aria-label="Buka"><svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v9H4z"/></svg></button></td>
     </tr>`).join('');
   } catch (e) {}
 }
@@ -351,9 +457,11 @@ async function fetchState() {
     const data = await r.json();
     if (data.root) $('#root-path').textContent = data.root;
     if (data.engines) $('#f-engines').textContent = data.engines;
+    if (data.web_cookie_file) webCookieRel = data.web_cookie_file;
     $('#f-speed').textContent = data.total_speed || '0 B/s';
     renderQueue(data.tasks || []);
     if (editingAcc === null) renderAccounts(data.accounts || []);
+    if (editingWeb === null) renderWebCookies(data.web_cookies || []);
   } catch (e) {}
 }
 

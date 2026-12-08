@@ -9,10 +9,10 @@ import argparse
 from pathlib import Path
 from typing import Optional
 
-_ui_root = Path(__file__).resolve().parent.parent.parent
+_ui_root = Path(__file__).resolve().parent.parent.parent / "Aplikasi_Downloader"
 if str(_ui_root) not in sys.path:
     sys.path.insert(0, str(_ui_root))
-from ui_theme import print_banner, print_summary_table, Tuple
+from tema_warna_terminal import print_banner, print_summary_table, Tuple, resolve_module_paths
 
 if sys.platform.startswith("win"):
     try:
@@ -178,11 +178,10 @@ def _patch_instaloader():
 _patch_instaloader()
 
 BASE_DIR = Path(__file__).resolve().parent
-CONFIG_FILE = BASE_DIR / "input_target.txt"
-COOKIE_FILE = BASE_DIR / "input_cookie.txt"
-SESSION_FILE = BASE_DIR / "session.dat"
-USER_FILE = BASE_DIR / "session_user.txt"
-OUTPUT_DIR = BASE_DIR / "Hasil_Download"
+_DATA_DIR, OUTPUT_DIR, CONFIG_FILE, _ISOLATED_APP = resolve_module_paths(BASE_DIR, "input_target.txt")
+COOKIE_FILE = _DATA_DIR / "input_cookie.txt"
+SESSION_FILE = _DATA_DIR / "session.dat"
+USER_FILE = _DATA_DIR / "session_user.txt"
 
 
 def parse_cookies_from_text(text: str) -> dict:
@@ -496,8 +495,8 @@ def login_interactive():
             with open(USER_FILE, "w", encoding="utf-8") as f:
                 f.write(username)
 
-            # Bagikan sesi ke folder lain agar dapat dipakai bersama
-            shared_dirs = [
+            # Bagikan sesi ke folder lain agar dapat dipakai bersama (kecuali mode terpisah)
+            shared_dirs = [] if _ISOLATED_APP else [
                 BASE_DIR.parent,
                 BASE_DIR.parent / "2_Unduh_Banyak_Link",
             ]
@@ -568,10 +567,9 @@ def make_clean_loader(save_caption: bool = False) -> instaloader.Instaloader:
 
 
 def get_instaloader_instance(save_caption: bool = False):
-    session_locations = [
-        (SESSION_FILE, USER_FILE),
-        (BASE_DIR.parent / "session.dat", BASE_DIR.parent / "session_user.txt"),
-    ]
+    session_locations = [(SESSION_FILE, USER_FILE)] + (
+        [] if _ISOLATED_APP else [(BASE_DIR.parent / "session.dat", BASE_DIR.parent / "session_user.txt")]
+    )
     for s_file, u_file in session_locations:
         if s_file.exists() and u_file.exists():
             try:

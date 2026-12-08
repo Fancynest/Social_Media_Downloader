@@ -13,10 +13,10 @@ import subprocess
 from pathlib import Path
 from typing import Optional, List
 
-_ui_root = Path(__file__).resolve().parent.parent
+_ui_root = Path(__file__).resolve().parent.parent / "Aplikasi_Downloader"
 if str(_ui_root) not in sys.path:
     sys.path.insert(0, str(_ui_root))
-from ui_theme import print_banner, print_kv_panel, print_summary_table
+from tema_warna_terminal import print_banner, print_kv_panel, print_summary_table, resolve_module_paths
 
 if sys.platform == "win32":
     try:
@@ -26,11 +26,10 @@ if sys.platform == "win32":
         pass
 
 BASE_DIR = Path(__file__).resolve().parent
-TXT_FILE = BASE_DIR / "input_links.txt"
-OUTPUT_DIR = BASE_DIR / "Hasil_Download"
-ARCHIVE_FILE = BASE_DIR / "download_history.txt"
-COOKIE_INPUT = BASE_DIR / "input_cookie.txt"
-COOKIE_ACTIVE = BASE_DIR / ".cookies_active.txt"
+_DATA_DIR, OUTPUT_DIR, TXT_FILE, _ISOLATED_APP = resolve_module_paths(BASE_DIR, "input_links.txt")
+ARCHIVE_FILE = _DATA_DIR / "download_history.txt"
+COOKIE_INPUT = _DATA_DIR / "input_cookie.txt"
+COOKIE_ACTIVE = _DATA_DIR / ".cookies_active.txt"
 
 
 def ensure_templates():
@@ -65,14 +64,9 @@ def prepare_clean_cookie_file() -> Optional[Path]:
     """Mendeteksi dan menyiapkan cookie jika pengguna mengisi input_cookie.txt."""
     if COOKIE_INPUT.exists() and COOKIE_INPUT.stat().st_size > 20:
         raw_text = COOKIE_INPUT.read_text(encoding="utf-8-sig", errors="ignore").lstrip("\ufeff").strip()
-        lines = [l for l in raw_text.splitlines() if l.strip() and not l.strip().startswith("#")]
-        if lines:
-            if any("\t" in l for l in lines) or "# netscape" in raw_text.lower():
-                idx = raw_text.find("# Netscape")
-                clean_content = (raw_text[idx:] if idx != -1 else "# Netscape HTTP Cookie File\n" + raw_text).strip() + "\n"
-            else:
-                clean_content = "# Netscape HTTP Cookie File\n" + raw_text + "\n"
-
+        cookie_rows = [l.strip() for l in raw_text.splitlines() if l.strip() and (l.strip().startswith("#HttpOnly_") or not l.strip().startswith("#"))]
+        if cookie_rows:
+            clean_content = "# Netscape HTTP Cookie File\n" + "\n".join(cookie_rows) + "\n"
             COOKIE_ACTIVE.write_text(clean_content, encoding="utf-8")
             return COOKIE_ACTIVE
     return None

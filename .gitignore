@@ -11,6 +11,10 @@ riwayat_followers.json
 *.m4a
 *.webm
 
+# Data privat & hasil khusus Aplikasi_Downloader (terpisah dari skrip standalone)
+Aplikasi_Downloader/Hasil_Download/
+Aplikasi_Downloader/Data/
+
 # Riwayat download & sesi login (privasi & keamanan akun)
 **/download_history.txt
 download_history.txt

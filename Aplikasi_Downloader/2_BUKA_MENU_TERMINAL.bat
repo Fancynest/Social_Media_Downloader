@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title Social Media Downloader Suite - Control Hub
+title Menu Terminal Downloader (Semua Platform)
 set PYTHON_BIN=C:\laragon\bin\python\python-3.13\python.exe
 if not exist "%PYTHON_BIN%" set PYTHON_BIN=python
-"%PYTHON_BIN%" app_hub.py
+"%PYTHON_BIN%" menu_terminal.py

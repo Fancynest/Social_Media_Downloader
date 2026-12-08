@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Social Media Downloader — Local Web UI Server
-=============================================
+Server Tampilan Web Lokal — Social Media Downloader
+===================================================
 Server HTTP lokal berbasis Python stdlib (127.0.0.1) untuk antarmuka grafis ringan
 di browser yang terhubung langsung ke engine unduhan pada setiap modul repositori.
 """
@@ -20,10 +20,17 @@ import importlib.util
 from datetime import datetime
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Tuple
+from urllib.parse import urlparse
 
-ROOT_DIR = Path(__file__).resolve().parent
-HTML_FILE = ROOT_DIR / "web_ui.html"
+APP_DIR = Path(__file__).resolve().parent
+ROOT_DIR = APP_DIR.parent
+APP_OUTPUT_ROOT = APP_DIR / "Hasil_Download"
+APP_DATA_ROOT = APP_DIR / "Data"
+HTML_FILE = APP_DIR / "tampilan_web.html"
+WEB_COOKIE_FILE = APP_DATA_ROOT / "Web" / "input_cookie.txt"
+
+os.environ.setdefault("SMD_ISOLATED_APP", "1")
 
 if sys.platform == "win32":
     try:
@@ -36,56 +43,51 @@ COOKIE_MAP: List[Dict[str, Any]] = [
     {
         "key": "ig",
         "label": "Instagram",
-        "file": ROOT_DIR / "Instagram_Downloader" / "3_Unduh_Semua_Postingan_dan_Rentang_Waktu" / "input_cookie.txt",
-        "session_user": ROOT_DIR / "Instagram_Downloader" / "3_Unduh_Semua_Postingan_dan_Rentang_Waktu" / "session_user.txt",
-        "session_dat": ROOT_DIR / "Instagram_Downloader" / "3_Unduh_Semua_Postingan_dan_Rentang_Waktu" / "session.dat",
+        "file": APP_DATA_ROOT / "Instagram" / "input_cookie.txt",
+        "session_user": APP_DATA_ROOT / "Instagram" / "session_user.txt",
+        "session_dat": APP_DATA_ROOT / "Instagram" / "session.dat",
         "token_hint": "sessionid",
     },
     {
         "key": "x",
         "label": "X / Twitter",
-        "file": ROOT_DIR / "Twitter_X_Downloader" / "1_Unduh_Banyak_Link" / "input_cookie.txt",
+        "file": APP_DATA_ROOT / "X" / "input_cookie.txt",
         "token_hint": "auth_token",
     },
     {
         "key": "tb",
         "label": "TeraBox",
-        "file": ROOT_DIR / "TeraBox_Downloader" / "input_cookie.txt",
+        "file": APP_DATA_ROOT / "TeraBox" / "input_cookie.txt",
         "token_hint": "ndus",
     },
     {
         "key": "yt",
         "label": "YouTube",
-        "file": ROOT_DIR / "YouTube_Downloader" / "1_Unduh_Banyak_Link" / "input_cookie.txt",
+        "file": APP_DATA_ROOT / "YouTube" / "input_cookie.txt",
         "token_hint": None,
     },
     {
         "key": "tt",
         "label": "TikTok",
-        "file": ROOT_DIR / "TikTok_Downloader" / "1_Unduh_Banyak_Link" / "input_cookie.txt",
+        "file": APP_DATA_ROOT / "TikTok" / "input_cookie.txt",
         "token_hint": None,
     },
     {
         "key": "mrm",
         "label": "MyReadingManga",
-        "file": ROOT_DIR / "MyReadingManga_Downloader" / "input_cookie.txt",
+        "file": APP_DATA_ROOT / "MRM" / "input_cookie.txt",
         "token_hint": "cf_clearance",
     },
 ]
 
 HISTORY_SOURCES = [
-    ("YouTube", ROOT_DIR / "YouTube_Downloader" / "1_Unduh_Banyak_Link" / "Hasil_Download"),
-    ("YouTube", ROOT_DIR / "YouTube_Downloader" / "2_Unduh_Channel_dan_Rentang_Waktu" / "Hasil_Download"),
-    ("Instagram", ROOT_DIR / "Instagram_Downloader" / "3_Unduh_Semua_Postingan_dan_Rentang_Waktu" / "Hasil_Download"),
-    ("Instagram", ROOT_DIR / "Instagram_Downloader" / "1_Filter_Berdasarkan_Keyword" / "Hasil_Download"),
-    ("Instagram", ROOT_DIR / "Instagram_Downloader" / "2_Unduh_Banyak_Link" / "Hasil_Download"),
-    ("X", ROOT_DIR / "Twitter_X_Downloader" / "1_Unduh_Banyak_Link" / "Hasil_Download"),
-    ("X", ROOT_DIR / "Twitter_X_Downloader" / "2_Unduh_Profil_dan_Rentang_Waktu" / "Hasil_Download"),
-    ("TikTok", ROOT_DIR / "TikTok_Downloader" / "1_Unduh_Banyak_Link" / "Hasil_Download"),
-    ("TikTok", ROOT_DIR / "TikTok_Downloader" / "2_Unduh_Profil_dan_Rentang_Waktu" / "Hasil_Download"),
-    ("Web", ROOT_DIR / "Universal_Video_Downloader" / "Hasil_Download"),
-    ("TeraBox", ROOT_DIR / "TeraBox_Downloader" / "Hasil_Download"),
-    ("MRM", ROOT_DIR / "MyReadingManga_Downloader" / "Hasil_Download"),
+    ("YouTube", APP_OUTPUT_ROOT / "YouTube"),
+    ("Instagram", APP_OUTPUT_ROOT / "Instagram"),
+    ("X", APP_OUTPUT_ROOT / "X"),
+    ("TikTok", APP_OUTPUT_ROOT / "TikTok"),
+    ("Web", APP_OUTPUT_ROOT / "Web"),
+    ("TeraBox", APP_OUTPUT_ROOT / "TeraBox"),
+    ("MRM", APP_OUTPUT_ROOT / "MRM"),
 ]
 
 TASKS_LOCK = threading.Lock()
@@ -137,7 +139,6 @@ def classify_line(line: str) -> str:
     s = line.strip().lower()
     if s.startswith("@") and " " not in s:
         return "Instagram"
-    from urllib.parse import urlparse
     host = urlparse(s).netloc.split(":")[0]
     if host.startswith("www."):
         host = host[4:]
@@ -154,6 +155,131 @@ def classify_line(line: str) -> str:
     if "myreadingmanga.info" in host:
         return "MRM"
     return "Web"
+
+
+def _norm_domain(raw: str) -> str:
+    s = raw.strip().lower()
+    if "://" in s:
+        s = urlparse(s).netloc
+    s = s.split("/")[0].split(":")[0]
+    if s.startswith("#httponly_"):
+        s = s[len("#httponly_"):]
+    s = s.lstrip(".")
+    if s.startswith("www.") and s.count(".") >= 2:
+        s = s[4:]
+    return s
+
+
+def _cookie_line_domain(line: str) -> str:
+    s = line.strip()
+    if not s or (s.startswith("#") and not s.startswith("#HttpOnly_")):
+        return ""
+    if "\t" not in s:
+        return ""
+    col0 = s.split("\t", 1)[0]
+    return _norm_domain(col0)
+
+
+def _domain_matches(line_dom: str, target_dom: str) -> bool:
+    return line_dom == target_dom or line_dom.endswith("." + target_dom) or target_dom.endswith("." + line_dom)
+
+
+def _read_web_cookie_lines() -> List[str]:
+    if not WEB_COOKIE_FILE.exists():
+        return []
+    raw = WEB_COOKIE_FILE.read_text(encoding="utf-8-sig", errors="ignore").lstrip("\ufeff")
+    out = []
+    for l in raw.splitlines():
+        s = l.strip()
+        if not s:
+            continue
+        if s.startswith("#") and not s.startswith("#HttpOnly_"):
+            continue
+        if "\t" in s:
+            out.append(s)
+    return out
+
+
+def _write_web_cookie_lines(lines: List[str]):
+    WEB_COOKIE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    header = "# Netscape HTTP Cookie File\n"
+    body = ("\n".join(lines) + "\n") if lines else ""
+    WEB_COOKIE_FILE.write_text(header + body, encoding="utf-8")
+
+
+def read_web_cookies() -> List[Dict[str, Any]]:
+    grouped: Dict[str, List[str]] = {}
+    for line in _read_web_cookie_lines():
+        dom = _cookie_line_domain(line) or "lainnya"
+        grouped.setdefault(dom, []).append(line)
+    out = []
+    for dom in sorted(grouped):
+        rows = grouped[dom]
+        out.append({
+            "domain": dom,
+            "count": len(rows),
+            "raw": "\n".join(rows),
+        })
+    return out
+
+
+def save_web_cookie(domain: str, old_domain: str, content: str) -> Tuple[bool, str]:
+    text = content.strip().lstrip("\ufeff")
+    if not text:
+        return False, "Isi cookie tidak boleh kosong."
+
+    existing = _read_web_cookie_lines()
+    new_lines: List[str] = []
+    has_netscape_tabs = any("\t" in l for l in text.splitlines() if l.strip() and (l.strip().startswith("#HttpOnly_") or not l.strip().startswith("#")))
+
+    if has_netscape_tabs:
+        for l in text.splitlines():
+            s = l.strip()
+            if not s or (s.startswith("#") and not s.startswith("#HttpOnly_")):
+                continue
+            if "\t" in s:
+                new_lines.append(s)
+        if not new_lines:
+            return False, "Tidak ada baris cookie Netscape yang valid."
+        replace_doms = {_cookie_line_domain(l) for l in new_lines if _cookie_line_domain(l)}
+    else:
+        dom = _norm_domain(domain)
+        if not dom or "." not in dom:
+            return False, "Isi nama domain situs (contoh: vimeo.com) untuk format Name=Value."
+        exp = int(time.time()) + 365 * 86400
+        for raw_l in text.splitlines():
+            s = raw_l.strip()
+            if not s or s.startswith("#"):
+                continue
+            for chunk in s.split(";"):
+                chunk = chunk.strip()
+                if "=" in chunk:
+                    k, v = chunk.split("=", 1)
+                    k, v = k.strip(), v.strip()
+                    if k:
+                        new_lines.append(f".{dom}\tTRUE\t/\tFALSE\t{exp}\t{k}\t{v}")
+        if not new_lines:
+            return False, "Format cookie tidak terbaca. Tempel format Netscape atau Nama=Nilai."
+        replace_doms = {dom}
+
+    old_dom = _norm_domain(old_domain)
+    if old_dom:
+        replace_doms.add(old_dom)
+
+    kept = [
+        l for l in existing
+        if not any(_domain_matches(_cookie_line_domain(l), d) for d in replace_doms if _cookie_line_domain(l))
+    ]
+    _write_web_cookie_lines(kept + new_lines)
+    return True, "OK"
+
+
+def delete_web_cookie(domain: str):
+    dom = _norm_domain(domain)
+    if not dom:
+        return
+    kept = [l for l in _read_web_cookie_lines() if not _domain_matches(_cookie_line_domain(l), dom)]
+    _write_web_cookie_lines(kept)
 
 
 def read_accounts_state() -> List[Dict[str, Any]]:
@@ -202,7 +328,7 @@ def read_accounts_state() -> List[Dict[str, Any]]:
             "ok": ok,
             "warn": warn,
             "has_data": has_data,
-            "file_rel": str(f.relative_to(ROOT_DIR)),
+            "file_rel": f.relative_to(ROOT_DIR).as_posix(),
             "raw": raw,
         })
     return out
@@ -222,12 +348,12 @@ def read_history_items(limit: int = 80) -> List[Dict[str, Any]]:
                     st = fp.stat()
                     if st.st_size < 100:
                         continue
-                    rel_open = str(fp.parent.relative_to(ROOT_DIR))
-                    rel_name = str(fp.relative_to(folder))
+                    rel_open = fp.parent.relative_to(ROOT_DIR).as_posix()
+                    rel_name = fp.relative_to(folder).as_posix()
                     found.append((st.st_mtime, {
                         "source": src,
                         "name": rel_name,
-                        "folder": str(folder.parent.name),
+                        "folder": f"Hasil_Download/{src}",
                         "size": _fmt_size(st.st_size),
                         "mtime": _fmt_mtime(st.st_mtime),
                         "open_rel": rel_open,
@@ -282,6 +408,30 @@ def _run_ytdlp_cmd(task: Dict[str, Any], cmd: List[str], cwd: Path, total_items:
     return proc.returncode == 0
 
 
+def _isolated_dirs(source_name: str) -> Tuple[Path, Path]:
+    data_dir = APP_DATA_ROOT / source_name
+    out_dir = APP_OUTPUT_ROOT / source_name
+    data_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return data_dir, out_dir
+
+
+def _bind_isolated_mod(mod: Any, data_dir: Path, out_dir: Path, is_str: bool = False):
+    mod._ISOLATED_APP = True
+    mod.OUTPUT_DIR = out_dir
+    mod.DOWNLOAD_DIR = str(out_dir) if is_str else out_dir
+    cookie_f = data_dir / "input_cookie.txt"
+    hist_f = data_dir / "download_history.txt"
+    mod.COOKIE_FILE = str(cookie_f) if is_str else cookie_f
+    mod.COOKIE_INPUT = cookie_f
+    mod.COOKIE_ACTIVE = data_dir / ".cookies_active.txt"
+    mod.COOKIE_DIRECT = data_dir / "cookies.txt"
+    mod.HISTORY_FILE = str(hist_f) if is_str else hist_f
+    mod.ARCHIVE_FILE = hist_f
+    mod.SESSION_FILE = data_dir / "session.dat"
+    mod.USER_FILE = data_dir / "session_user.txt"
+
+
 def _run_worker(task: Dict[str, Any]):
     payload = task["payload"]
     source = task["source"]
@@ -295,15 +445,15 @@ def _run_worker(task: Dict[str, Any]):
         if source == "Instagram":
             ig_dir = ROOT_DIR / "Instagram_Downloader" / "3_Unduh_Semua_Postingan_dan_Rentang_Waktu"
             ig_post_dir = ROOT_DIR / "Instagram_Downloader" / "2_Unduh_Banyak_Link"
+            data_dir, out_root = _isolated_dirs("Instagram")
             is_profile = any("/p/" not in u and "/reel/" not in u and "/tv/" not in u for u in lines)
             if is_profile:
                 mod = _load_module("ig_prof_web", ig_dir / "ig_profile_downloader.py")
+                _bind_isolated_mod(mod, data_dir, out_root)
                 d_from = mod.parse_date_filter(date_from) if date_from else None
                 d_to = mod.parse_date_filter(date_to) if date_to else None
                 ldr = mod.get_instaloader_instance(save_caption=False, media_type=media_filter)
-                out_root = ig_dir / "Hasil_Download"
-                out_root.mkdir(parents=True, exist_ok=True)
-                _update_task(task, output_rel=str(out_root.relative_to(ROOT_DIR)))
+                _update_task(task, output_rel=out_root.relative_to(ROOT_DIR).as_posix())
 
                 ok_any = False
                 for u_raw in lines:
@@ -351,10 +501,13 @@ def _run_worker(task: Dict[str, Any]):
                     _update_task(task, status="done" if ok_any else "failed", percent=100 if ok_any else 0, prog_right="100%" if ok_any else "—")
             else:
                 mod = _load_module("ig_mass_web", ig_post_dir / "ig_mass_downloader.py")
+                _bind_isolated_mod(mod, data_dir, out_root)
                 ldr = mod.get_instaloader_instance()
-                out_root = ig_post_dir / "Hasil_Download"
-                out_root.mkdir(parents=True, exist_ok=True)
-                _update_task(task, output_rel=str(out_root.relative_to(ROOT_DIR)))
+                if not ldr.context.username and (data_dir / "input_cookie.txt").exists():
+                    ig_prof_mod = _load_module("ig_prof_cookie_helper", ig_dir / "ig_profile_downloader.py")
+                    _bind_isolated_mod(ig_prof_mod, data_dir, out_root)
+                    ldr = ig_prof_mod.get_instaloader_instance(save_caption=False, media_type="semua")
+                _update_task(task, output_rel=out_root.relative_to(ROOT_DIR).as_posix())
                 done = 0
                 for idx, u in enumerate(lines, 1):
                     if task["_stop"].is_set():
@@ -372,17 +525,17 @@ def _run_worker(task: Dict[str, Any]):
             is_prof = any("/status/" not in u for u in lines)
             mod_dir = ROOT_DIR / "Twitter_X_Downloader" / ("2_Unduh_Profil_dan_Rentang_Waktu" if is_prof else "1_Unduh_Banyak_Link")
             mod = _load_module("x_web", mod_dir / ("profile_downloader.py" if is_prof else "downloader.py"))
+            data_dir, out_dir = _isolated_dirs("X")
+            _bind_isolated_mod(mod, data_dir, out_dir)
             cf = mod.prepare_clean_cookie_file()
-            out_dir = mod_dir / "Hasil_Download"
-            out_dir.mkdir(parents=True, exist_ok=True)
-            _update_task(task, output_rel=str(out_dir.relative_to(ROOT_DIR)))
+            _update_task(task, output_rel=out_dir.relative_to(ROOT_DIR).as_posix())
 
             done = 0
             for idx, raw_u in enumerate(lines, 1):
                 if task["_stop"].is_set():
                     break
                 target_u = f"https://x.com/{mod.extract_username(raw_u)}/media" if is_prof and mod.extract_username(raw_u) else mod.clean_url(raw_u)
-                cmd = [sys.executable, "-m", "gallery_dl", "-d", str(out_dir), "--download-archive", str(mod_dir / "download_history.txt"), "--no-mtime"]
+                cmd = [sys.executable, "-m", "gallery_dl", "-d", str(out_dir), "--download-archive", str(data_dir / "download_history.txt"), "--no-mtime"]
                 if cf:
                     cmd.extend(["--cookies", str(cf)])
                 cmd.append(target_u)
@@ -404,35 +557,38 @@ def _run_worker(task: Dict[str, Any]):
             _update_task(task, status="paused" if task["_stop"].is_set() else ("done" if done else "failed"), _proc=None)
 
         elif source in ("YouTube", "Web", "TikTok"):
+            data_dir, out_dir = _isolated_dirs(source)
             if source == "YouTube":
                 is_ch = any("/@" in u or "/channel/" in u or "/c/" in u for u in lines)
                 mod_dir = ROOT_DIR / "YouTube_Downloader" / ("2_Unduh_Channel_dan_Rentang_Waktu" if is_ch else "1_Unduh_Banyak_Link")
                 mod = _load_module("yt_web", mod_dir / ("channel_downloader.py" if is_ch else "downloader.py"))
+                _bind_isolated_mod(mod, data_dir, out_dir)
                 cf = mod.prepare_clean_cookie_file()
                 urls = [mod.clean_url(u) for u in lines]
             elif source == "TikTok":
                 is_prof = any("/video/" not in u and "/photo/" not in u and "vt.tiktok" not in u and "vm.tiktok" not in u for u in lines)
                 mod_dir = ROOT_DIR / "TikTok_Downloader" / ("2_Unduh_Profil_dan_Rentang_Waktu" if is_prof else "1_Unduh_Banyak_Link")
                 mod = _load_module("tt_web", mod_dir / ("profile_downloader.py" if is_prof else "downloader.py"))
+                _bind_isolated_mod(mod, data_dir, out_dir)
                 cf = mod.prepare_clean_cookie_file()
                 urls = [mod.extract_profile_info(u)[1] if is_prof else mod.clean_url(u) for u in lines]
             else:
                 mod_dir = ROOT_DIR / "Universal_Video_Downloader"
                 mod = _load_module("uni_web", mod_dir / "universal_downloader.py")
+                _bind_isolated_mod(mod, data_dir, out_dir)
                 cf = mod.prepare_clean_cookie_file()
                 urls = [mod.clean_url(u) for u in lines]
 
-            out_dir = mod_dir / "Hasil_Download"
-            out_dir.mkdir(parents=True, exist_ok=True)
-            _update_task(task, output_rel=str(out_dir.relative_to(ROOT_DIR)))
+            _update_task(task, output_rel=out_dir.relative_to(ROOT_DIR).as_posix())
 
+            out_tpl = str(out_dir / "%(extractor_key)s" / "%(title)s [%(id)s].%(ext)s") if source == "Web" else str(out_dir / "%(title)s [%(id)s].%(ext)s")
             cmd = [
                 sys.executable, "-m", "yt_dlp", "--newline", "--continue", "--no-part",
-                "--download-archive", str(mod_dir / "download_history.txt"),
+                "--download-archive", str(data_dir / "download_history.txt"),
                 "-N", "16", "--buffer-size", "64K", "--http-chunk-size", "10M",
                 "--merge-output-format", "mp4",
                 "-f", "bestvideo*+bestaudio/best",
-                "-o", str(out_dir / "%(title)s [%(id)s].%(ext)s"),
+                "-o", out_tpl,
             ]
             if source == "Web":
                 cmd.extend(["--extractor-args", "generic:impersonate"])
@@ -444,7 +600,7 @@ def _run_worker(task: Dict[str, Any]):
                 cmd.extend(["--cookies", str(cf)])
             cmd.extend(urls)
 
-            ok = _run_ytdlp_cmd(task, cmd, mod_dir, len(urls))
+            ok = _run_ytdlp_cmd(task, cmd, data_dir, len(urls))
             if task["_stop"].is_set():
                 _update_task(task, status="paused")
             elif ok:
@@ -455,10 +611,12 @@ def _run_worker(task: Dict[str, Any]):
         elif source == "TeraBox":
             tb_dir = ROOT_DIR / "TeraBox_Downloader"
             mod = _load_module("tb_web", tb_dir / "terabox_downloader.py")
+            data_dir, out_dir = _isolated_dirs("TeraBox")
+            _bind_isolated_mod(mod, data_dir, out_dir, is_str=True)
             cookies = mod.parse_cookies()
             sess = mod.create_session(cookies)
             hist = mod.load_history()
-            _update_task(task, output_rel=str((tb_dir / "Hasil_Download").relative_to(ROOT_DIR)))
+            _update_task(task, output_rel=out_dir.relative_to(ROOT_DIR).as_posix())
             done = 0
             for idx, u in enumerate(lines, 1):
                 if task["_stop"].is_set():
@@ -473,14 +631,14 @@ def _run_worker(task: Dict[str, Any]):
         elif source == "MRM":
             mrm_dir = ROOT_DIR / "MyReadingManga_Downloader"
             mod = _load_module("mrm_web", mrm_dir / "mrm_downloader.py")
+            data_dir, out_dir = _isolated_dirs("MRM")
+            _bind_isolated_mod(mod, data_dir, out_dir)
             cookies, ua = mod.load_cookies_and_ua()
             sess = mod.requests.Session(impersonate="chrome131")
             sess.headers.update({"User-Agent": ua, "Accept-Language": "en-US,en;q=0.9"})
             for k, v in cookies.items():
                 sess.cookies.set(k, v, domain=".myreadingmanga.info", path="/")
-            out_dir = mrm_dir / "Hasil_Download"
-            out_dir.mkdir(parents=True, exist_ok=True)
-            _update_task(task, output_rel=str(out_dir.relative_to(ROOT_DIR)))
+            _update_task(task, output_rel=out_dir.relative_to(ROOT_DIR).as_posix())
             done = 0
             for idx, u in enumerate(lines, 1):
                 if task["_stop"].is_set():
@@ -562,11 +720,13 @@ class Handler(BaseHTTPRequestHandler):
                 ]
                 active_spd = next((t.get("speed", "0 B/s") for t in TASKS if t["status"] == "active" and t.get("speed") != "0 B/s"), "0 B/s")
             self._send_json(200, {
-                "root": str(ROOT_DIR),
+                "root": str(APP_OUTPUT_ROOT),
                 "engines": ENGINE_SUMMARY,
                 "total_speed": active_spd,
                 "tasks": pub_tasks,
                 "accounts": read_accounts_state(),
+                "web_cookies": read_web_cookies(),
+                "web_cookie_file": WEB_COOKIE_FILE.relative_to(ROOT_DIR).as_posix(),
             })
         elif self.path == "/api/history":
             self._send_json(200, {"items": read_history_items()})
@@ -609,7 +769,6 @@ class Handler(BaseHTTPRequestHandler):
                 return
             entry["file"].parent.mkdir(parents=True, exist_ok=True)
             entry["file"].write_text(content.strip() + "\n", encoding="utf-8")
-            # Jika cookie IG diganti, hapus session.dat usang agar cookie baru langsung dipakai
             if key == "ig":
                 for stale in (entry.get("session_dat"), entry.get("session_user")):
                     if stale and stale.exists():
@@ -618,13 +777,30 @@ class Handler(BaseHTTPRequestHandler):
                         except Exception:
                             pass
             self._send_json(200, {"ok": True})
+        elif self.path == "/api/web_cookies":
+            act = data.get("action", "save")
+            if act == "delete":
+                delete_web_cookie(data.get("domain", ""))
+                self._send_json(200, {"ok": True})
+                return
+            ok_save, msg = save_web_cookie(
+                data.get("domain", ""),
+                data.get("old_domain", ""),
+                data.get("content", ""),
+            )
+            self._send_json(200 if ok_save else 400, {"ok": ok_save, "error": "" if ok_save else msg})
         elif self.path == "/api/open_folder":
-            rel = data.get("path", "")
-            target = (ROOT_DIR / rel).resolve() if rel else ROOT_DIR
+            rel = str(data.get("path", "")).replace("\\", "/").lstrip("/")
+            target = (ROOT_DIR / rel).resolve() if rel else APP_OUTPUT_ROOT.resolve()
             if not target.is_relative_to(ROOT_DIR):
                 self._send_json(403, {"error": "Forbidden path"})
                 return
-            target.mkdir(parents=True, exist_ok=True)
+            if not target.exists():
+                if target == APP_OUTPUT_ROOT.resolve() or target.name == "Hasil_Download":
+                    target.mkdir(parents=True, exist_ok=True)
+                else:
+                    self._send_json(404, {"error": "Folder tidak ditemukan"})
+                    return
             if os.name == "nt":
                 os.startfile(str(target))
             self._send_json(200, {"ok": True})

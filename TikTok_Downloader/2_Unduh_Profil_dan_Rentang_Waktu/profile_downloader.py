@@ -13,10 +13,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
-_ui_root = Path(__file__).resolve().parent.parent.parent
+_ui_root = Path(__file__).resolve().parent.parent.parent / "Aplikasi_Downloader"
 if str(_ui_root) not in sys.path:
     sys.path.insert(0, str(_ui_root))
-from ui_theme import print_banner, print_kv_panel, print_summary_table
+from tema_warna_terminal import print_banner, print_kv_panel, print_summary_table, resolve_module_paths
 
 if sys.platform == "win32":
     try:
@@ -26,16 +26,15 @@ if sys.platform == "win32":
         pass
 
 BASE_DIR = Path(__file__).resolve().parent
-TXT_FILE = BASE_DIR / "target_profil.txt"
-OUTPUT_DIR = BASE_DIR / "Hasil_Download"
-ARCHIVE_FILE = BASE_DIR / "download_history.txt"
-COOKIE_INPUT = BASE_DIR / "input_cookie.txt"
-COOKIE_ACTIVE = BASE_DIR / ".cookies_active.txt"
-COOKIE_DIRECT = BASE_DIR / "cookies.txt"
+_DATA_DIR, OUTPUT_DIR, TXT_FILE, _ISOLATED_APP = resolve_module_paths(BASE_DIR, "target_profil.txt")
+ARCHIVE_FILE = _DATA_DIR / "download_history.txt"
+COOKIE_INPUT = _DATA_DIR / "input_cookie.txt"
+COOKIE_ACTIVE = _DATA_DIR / ".cookies_active.txt"
+COOKIE_DIRECT = _DATA_DIR / "cookies.txt"
 
 
 def prepare_clean_cookie_file() -> Path | None:
-    candidate_inputs = [COOKIE_INPUT, BASE_DIR.parent / "input_cookie.txt"]
+    candidate_inputs = [COOKIE_INPUT] + ([] if _ISOLATED_APP else [BASE_DIR.parent / "input_cookie.txt"])
     for c_in in candidate_inputs:
         if c_in.exists() and c_in.stat().st_size > 20:
             raw_text = c_in.read_text(encoding="utf-8-sig", errors="ignore").lstrip("\ufeff").strip()
@@ -64,7 +63,8 @@ def prepare_clean_cookie_file() -> Path | None:
                 COOKIE_ACTIVE.write_text(clean_content, encoding="utf-8")
                 return COOKIE_ACTIVE
 
-    for c_dir in [COOKIE_DIRECT, BASE_DIR.parent / "cookies.txt"]:
+    direct_candidates = [COOKIE_DIRECT] + ([] if _ISOLATED_APP else [BASE_DIR.parent / "cookies.txt"])
+    for c_dir in direct_candidates:
         if c_dir.exists() and c_dir.stat().st_size > 20:
             return c_dir
 

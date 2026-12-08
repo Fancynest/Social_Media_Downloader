@@ -15,10 +15,10 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse, urlunparse, parse_qs, urlencode
 from typing import List, Tuple, Dict, Optional
 
-_ui_root = Path(__file__).resolve().parent.parent
+_ui_root = Path(__file__).resolve().parent.parent / "Aplikasi_Downloader"
 if str(_ui_root) not in sys.path:
     sys.path.insert(0, str(_ui_root))
-from ui_theme import print_banner, print_kv_panel, print_summary_table
+from tema_warna_terminal import print_banner, print_kv_panel, print_summary_table, resolve_module_paths
 
 if sys.platform == "win32":
     try:
@@ -44,10 +44,9 @@ except ImportError:
     from PIL import Image
 
 BASE_DIR = Path(__file__).resolve().parent
-OUTPUT_DIR = BASE_DIR / "Hasil_Download"
-LINKS_FILE = BASE_DIR / "input_links.txt"
-COOKIE_FILE = BASE_DIR / "input_cookie.txt"
-HISTORY_FILE = BASE_DIR / "download_history.txt"
+_DATA_DIR, OUTPUT_DIR, LINKS_FILE, _ISOLATED_APP = resolve_module_paths(BASE_DIR, "input_links.txt")
+COOKIE_FILE = _DATA_DIR / "input_cookie.txt"
+HISTORY_FILE = _DATA_DIR / "download_history.txt"
 
 DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
@@ -129,6 +128,7 @@ def load_history() -> set:
 
 
 def append_history(url: str):
+    HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(HISTORY_FILE, "a", encoding="utf-8") as f:
         f.write(url + "\n")
 
