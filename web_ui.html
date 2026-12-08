@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downloader</title>
+<style>
+:root{
+  --bg:#111315; --panel:#16191c; --raise:#1c2024; --line:#262b30; --line2:#30363c;
+  --text:#e4e6e8; --dim:#9aa1a8; --faint:#646b72;
+  --accent:#7aa2f7; --ok:#7fb48f; --warn:#d6a85a; --err:#d4776f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:13.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:flex;flex-direction:column}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+
+header{height:48px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 24px;gap:32px}
+.name{font-weight:600;letter-spacing:-.01em}
+.tabs{display:flex;gap:20px;height:100%}
+.tabs button{height:100%;color:var(--dim);border-bottom:1px solid transparent;margin-bottom:-1px}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--text)}
+.path{margin-left:auto;color:var(--faint);font-size:12px}
+.path button{color:var(--dim);margin-left:10px;border:1px solid var(--line2);border-radius:4px;padding:2px 8px;font-size:12px}
+.path button:hover{color:var(--text)}
+
+main{flex:1;width:100%;max-width:1040px;margin:0 auto;padding:28px 24px}
+
+.compose{border:1px solid var(--line2);border-radius:6px;background:var(--panel)}
+.compose:focus-within{border-color:#4a5560}
+.compose textarea{width:100%;background:none;border:0;outline:0;resize:vertical;padding:12px 14px;font:12.5px/1.6 ui-monospace,Consolas,monospace;min-height:74px;max-height:220px}
+.compose textarea::placeholder{color:var(--faint)}
+.cbar{display:flex;align-items:center;gap:14px;padding:8px 10px 8px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.detect{color:var(--faint);font-size:12px}
+.detect b{color:var(--dim);font-weight:500}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:5px;overflow:hidden}
+.seg button{padding:3px 10px;font-size:12px;color:var(--dim);border-left:1px solid var(--line2)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--text)}
+.lbl{font-size:12px;color:var(--faint);margin-right:6px}
+.date{width:104px;background:none;border:1px solid var(--line2);border-radius:5px;padding:3px 7px;font-size:12px;outline:0}
+.date::placeholder{color:var(--faint)}
+.go{margin-left:auto;background:var(--text);color:var(--bg);font-weight:500;padding:6px 14px;border-radius:5px;font-size:13px}
+.go:hover{background:#fff}
+
+.sect{display:flex;align-items:baseline;justify-content:space-between;margin:30px 0 10px}
+.sect h2{font-size:13px;font-weight:600}
+.sect span{font-size:12px;color:var(--faint)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-weight:400;font-size:12px;color:var(--faint);text-align:left;padding:0 12px 8px;border-bottom:1px solid var(--line)}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:#15181b}
+.c-src{width:96px;color:var(--dim)}
+.c-prog{width:205px}
+.c-stat{width:110px}
+.c-act{width:84px;text-align:right;white-space:nowrap}
+.item{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:3px;background:var(--line2);border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.pnum{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);margin-top:5px}
+tr[data-s=done] .track i{background:var(--ok)}
+tr[data-s=paused] .track i{background:var(--faint)}
+tr[data-s=failed] .track i{background:var(--err)}
+.st{font-size:12.5px;color:var(--dim)}
+.st.ok{color:var(--ok)} .st.warn{color:var(--warn)} .st.err{color:var(--err)}
+.ic{width:26px;height:26px;border-radius:4px;color:var(--faint);display:inline-grid;place-items:center}
+.ic:hover{background:var(--raise);color:var(--text)}
+.ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.empty{padding:28px 12px;text-align:center;color:var(--faint);font-size:12.5px}
+
+/* accounts */
+.acc{border-top:1px solid var(--line)}
+.arow{display:grid;grid-template-columns:160px 1fr 160px 96px;gap:16px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line)}
+.arow .k{font-weight:500}
+.arow .v{color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow button{justify-self:end;border:1px solid var(--line2);border-radius:5px;padding:3px 10px;font-size:12px;color:var(--dim)}
+.arow button:hover{color:var(--text);border-color:var(--dim)}
+.cedit{padding:12px 4px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.cedit textarea{width:100%;height:110px;background:var(--panel);border:1px solid var(--line2);border-radius:5px;padding:8px 10px;font:12px/1.5 ui-monospace,Consolas,monospace;outline:0;resize:vertical}
+.cedit textarea:focus{border-color:var(--accent)}
+.cedit-bar{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.btn-sec{border:1px solid var(--line2);border-radius:5px;padding:4px 12px;font-size:12px;color:var(--dim)}
+.btn-sec:hover{color:var(--text)}
+.btn-pri{background:var(--text);color:var(--bg);font-weight:500;border-radius:5px;padding:4px 12px;font-size:12px}
+
+footer{height:30px;border-top:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:0 24px;font-size:11.5px;color:var(--faint)}
+footer .r{margin-left:auto}
+
+@media (max-width:720px){
+  header{gap:16px;padding:0 16px} .path{display:none}
+  main{padding:20px 16px}
+  .c-src,.c-stat{display:none}
+  .c-prog{width:120px}
+  .arow{grid-template-columns:1fr auto}
+  .arow .v,.arow .s{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="name">Downloader</div>
+  <nav class="tabs" id="tabs">
+    <button data-v="queue" aria-selected="true">Antrean</button>
+    <button data-v="hist" aria-selected="false">Riwayat</button>
+    <button data-v="acc" aria-selected="false">Akun</button>
+  </nav>
+  <div class="path mono"><span id="root-path">D:\Social_Media_Downloader</span><button onclick="openFolder('')">Buka folder</button></div>
+</header>
+
+<main>
+<section id="v-queue">
+  <div class="compose">
+    <textarea id="in" spellcheck="false" placeholder="Tempel link atau @username (YouTube, Instagram, X, TikTok, TeraBox, Web), satu per baris"></textarea>
+    <div class="cbar">
+      <span class="detect" id="detect">Belum ada link</span>
+
+      <span id="o-media"><span class="lbl">Media</span><span class="seg" id="seg-media">
+        <button data-val="semua" aria-pressed="true">Semua</button><button data-val="foto" aria-pressed="false">Foto</button><button data-val="video" aria-pressed="false">Video</button>
+      </span></span>
+
+      <span id="o-date"><span class="lbl">Tanggal</span><input id="d-from" class="date mono" placeholder="YYYY-MM-DD"> <input id="d-to" class="date mono" placeholder="YYYY-MM-DD"></span>
+
+      <button class="go" onclick="addQueue()">Tambah</button>
+    </div>
+  </div>
+
+  <div class="sect"><h2>Antrean</h2><span id="q-summary">0 item</span></div>
+  <table>
+    <thead><tr><th class="c-src">Sumber</th><th>Item</th><th class="c-prog">Progres</th><th class="c-stat">Status</th><th class="c-act"></th></tr></thead>
+    <tbody id="rows"><tr><td colspan="5" class="empty">Belum ada unduhan di sesi ini. Tempel link di atas lalu klik Tambah.</td></tr></tbody>
+  </table>
+</section>
+
+<section id="v-hist" hidden>
+  <div class="sect" style="margin-top:0"><h2>Riwayat</h2><span id="h-summary">Memuat...</span></div>
+  <table>
+    <thead><tr><th class="c-src">Sumber</th><th>File</th><th class="c-prog">Ukuran</th><th class="c-stat">Waktu</th><th class="c-act"></th></tr></thead>
+    <tbody id="h-rows"></tbody>
+  </table>
+</section>
+
+<section id="v-acc" hidden>
+  <div class="sect" style="margin-top:0"><h2>Akun &amp; cookie</h2><span>Disimpan ke input_cookie.txt lokal, tidak pernah di-push ke GitHub</span></div>
+  <div class="acc" id="acc-list"></div>
+</section>
+</main>
+
+<footer>
+  <span id="f-active">0 berjalan</span>
+  <span id="f-speed" class="mono">0 B/s</span>
+  <span class="r mono" id="f-engines">Memeriksa engine...</span>
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+let editingAcc = null;
+let cachedAcc = [];
+
+$('#tabs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  ['queue','hist','acc'].forEach(v => $('#v-' + v).hidden = v !== b.dataset.v);
+  if (b.dataset.v === 'hist') fetchHistory();
+  if (b.dataset.v === 'acc') fetchState();
+};
+
+$('#seg-media').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('#seg-media').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+};
+
+const RULES = [
+  [/https?:\/\/(?:[^/]+\.)?instagram\.com|^@[a-zA-Z0-9_.]+$/i, 'Instagram'],
+  [/https?:\/\/(?:[^/]+\.)?(?:x|twitter|fxtwitter|vxtwitter|fixupx)\.com\//i, 'X'],
+  [/https?:\/\/(?:[^/]+\.)?tiktok\.com\//i, 'TikTok'],
+  [/https?:\/\/(?:[^/]+\.)?(?:youtube\.com|youtu\.be)\//i, 'YouTube'],
+  [/https?:\/\/[^/]*(?:terabox|1024tera|terafileshare|mirrobox|nephobox)/i, 'TeraBox'],
+  [/https?:\/\/(?:[^/]+\.)?myreadingmanga\.info/i, 'MRM'],
+  [/^https?:/i, 'Web']
+];
+
+function detect() {
+  const lines = $('#in').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const c = {};
+  lines.forEach(l => {
+    const r = RULES.find(([re]) => re.test(l));
+    const k = r ? r[1] : 'Tidak dikenal';
+    c[k] = (c[k] || 0) + 1;
+  });
+  const keys = Object.keys(c);
+  $('#detect').innerHTML = lines.length
+    ? 'Terdeteksi: ' + keys.map(k => `<b>${esc(k)}</b> ${c[k]}`).join(', ')
+    : 'Belum ada link';
+  const prof = keys.some(k => ['Instagram','X','TikTok','YouTube'].includes(k));
+  $('#o-media').style.display = (!lines.length || keys.some(k => ['Instagram','X','TikTok'].includes(k))) ? '' : 'none';
+  $('#o-date').style.display = (!lines.length || prof) ? '' : 'none';
+  return { lines, keys };
+}
+$('#in').oninput = detect;
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function addQueue() {
+  const { lines } = detect();
+  if (!lines.length) return;
+  const mediaBtn = $('#seg-media button[aria-pressed="true"]');
+  const media = mediaBtn ? mediaBtn.dataset.val : 'semua';
+  const date_from = $('#d-from').value.trim();
+  const date_to = $('#d-to').value.trim();
+  await fetch('/api/add', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lines, media, date_from, date_to })
+  });
+  $('#in').value = '';
+  detect();
+  fetchState();
+}
+
+async function taskAction(id, action) {
+  await fetch('/api/task', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, action })
+  });
+  fetchState();
+}
+
+async function openFolder(relPath) {
+  await fetch('/api/open_folder', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: relPath || '' })
+  });
+}
+
+function renderQueue(tasks) {
+  const tbody = $('#rows');
+  const activeCount = tasks.filter(t => t.status === 'active' || t.status === 'queued').length;
+  $('#q-summary').textContent = `${tasks.length} item · ${activeCount} aktif`;
+  $('#f-active').textContent = `${activeCount} berjalan`;
+
+  if (!tasks.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">Belum ada unduhan di sesi ini. Tempel link di atas lalu klik Tambah.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = tasks.map(t => {
+    let stCls = 'st', stTxt = 'Menunggu';
+    if (t.status === 'active') { stTxt = 'Berjalan'; }
+    else if (t.status === 'paused') { stCls = 'st warn'; stTxt = 'Dijeda'; }
+    else if (t.status === 'failed') { stCls = 'st err'; stTxt = 'Gagal'; }
+    else if (t.status === 'done') { stCls = 'st ok'; stTxt = 'Selesai'; }
+
+    let btns = '';
+    if (t.status === 'active' || t.status === 'queued') {
+      btns += `<button class="ic" onclick="taskAction('${esc(t.id)}','pause')" aria-label="Jeda" title="Jeda"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>`;
+    } else if (t.status === 'paused' || t.status === 'failed') {
+      btns += `<button class="ic" onclick="taskAction('${esc(t.id)}','retry')" aria-label="Ulangi" title="Ulangi / Lanjut"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4"/></svg></button>`;
+    }
+    if (t.output_rel) {
+      btns += `<button class="ic" onclick="openFolder('${esc(t.output_rel)}')" aria-label="Buka folder" title="Buka folder"><svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v9H4z"/></svg></button>`;
+    }
+    if (t.status === 'done' || t.status === 'failed' || t.status === 'paused') {
+      btns += `<button class="ic" onclick="taskAction('${esc(t.id)}','remove')" aria-label="Hapus" title="Hapus dari daftar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+    }
+
+    const pct = Math.max(0, Math.min(100, t.percent || 0));
+    return `<tr data-s="${esc(t.status)}">
+      <td class="c-src">${esc(t.source)}</td>
+      <td><div class="item">${esc(t.title)}</div><div class="sub">${esc(t.subtitle)}</div></td>
+      <td class="c-prog"><div class="track"><i style="width:${pct}%"></i></div><div class="pnum mono"><span>${esc(t.prog_left)}</span><span>${esc(t.prog_right)}</span></div></td>
+      <td class="c-stat"><span class="${stCls}">${stTxt}</span></td>
+      <td class="c-act">${btns}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAccounts(accounts) {
+  cachedAcc = accounts;
+  const container = $('#acc-list');
+  container.innerHTML = accounts.map(a => {
+    const cls = a.ok ? 'ok' : (a.warn ? 'warn' : '');
+    let editor = '';
+    if (editingAcc === a.key) {
+      editor = `<div class="cedit">
+        <textarea id="ce-${esc(a.key)}" spellcheck="false" placeholder="Tempel cookie Netscape atau Name=Value di sini...">${esc(a.raw || '')}</textarea>
+        <div class="cedit-bar">
+          <span class="sub" style="margin-right:auto">${esc(a.file_rel)}</span>
+          <button class="btn-sec" onclick="editingAcc=null;renderAccounts(cachedAcc)">Batal</button>
+          <button class="btn-pri" onclick="saveCookie('${esc(a.key)}')">Simpan</button>
+        </div>
+      </div>`;
+    }
+    return `<div class="arow">
+      <span class="k">${esc(a.label)}</span>
+      <span class="v mono">${esc(a.detail)}</span>
+      <span class="st ${cls} s">${esc(a.status)}</span>
+      <button onclick="openEditCookie('${esc(a.key)}')">${a.has_data ? 'Ganti' : 'Isi'}</button>
+    </div>${editor}`;
+  }).join('');
+}
+
+function openEditCookie(key) {
+  editingAcc = (editingAcc === key) ? null : key;
+  renderAccounts(cachedAcc);
+}
+
+async function saveCookie(key) {
+  const ta = $('#ce-' + key);
+  if (!ta) return;
+  await fetch('/api/cookies', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key, content: ta.value })
+  });
+  editingAcc = null;
+  fetchState();
+}
+
+async function fetchHistory() {
+  try {
+    const r = await fetch('/api/history');
+    const data = await r.json();
+    $('#h-summary').textContent = `${data.items.length} file terbaru`;
+    if (!data.items.length) {
+      $('#h-rows').innerHTML = '<tr><td colspan="5" class="empty">Belum ada berkas terunduh.</td></tr>';
+      return;
+    }
+    $('#h-rows').innerHTML = data.items.map(it => `<tr>
+      <td class="c-src">${esc(it.source)}</td>
+      <td><div class="item">${esc(it.name)}</div><div class="sub mono">${esc(it.folder)}</div></td>
+      <td class="c-prog mono">${esc(it.size)}</td>
+      <td class="c-stat st">${esc(it.mtime)}</td>
+      <td class="c-act"><button class="ic" onclick="openFolder('${esc(it.open_rel)}')" aria-label="Buka"><svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v9H4z"/></svg></button></td>
+    </tr>`).join('');
+  } catch (e) {}
+}
+
+async function fetchState() {
+  try {
+    const r = await fetch('/api/state');
+    const data = await r.json();
+    if (data.root) $('#root-path').textContent = data.root;
+    if (data.engines) $('#f-engines').textContent = data.engines;
+    $('#f-speed').textContent = data.total_speed || '0 B/s';
+    renderQueue(data.tasks || []);
+    if (editingAcc === null) renderAccounts(data.accounts || []);
+  } catch (e) {}
+}
+
+fetchState();
+setInterval(fetchState, 1200);
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 Tool otomatisasi pengunduh media untuk **YouTube, Instagram, X (Twitter), dan TikTok** berbasis Python. Ringan, cepat, dan sangat mudah digunakan langsung melalui berkas batch (`.bat`) di Windows.
 
-> **Plug & Play + Colored Terminal Dashboard:** Klik 2x `MULAI_APP.bat` di folder utama untuk membuka **Terminal Control Hub berwarna** (pilih seluruh 12 modul, cek status cookies/engine real-time, edit link/cookie, dan buka folder output dari satu layar), atau langsung klik `.bat` di masing-masing folder!
+> **Plug & Play + Web UI & Terminal Hub:** Klik 2x `BUKA_WEB_UI.bat` untuk membuka **Antarmuka Web Lokal** di browser (`localhost:8765`) untuk antrean semua platform, riwayat, dan pengelola cookie — atau klik `MULAI_APP.bat` untuk **Terminal Control Hub berwarna** / langsung jalankan `.bat` di masing-masing folder!
 
 ---
 
@@ -64,7 +64,10 @@ Tool otomatisasi pengunduh media untuk **YouTube, Instagram, X (Twitter), dan Ti
 
 ```text
 Social_Media_Downloader/
-├── MULAI_APP.bat                             # Terminal Dashboard Hub Berwarna (Rekomendasi)
+├── BUKA_WEB_UI.bat                           # Antarmuka Web Lokal modern di browser (localhost:8765)
+├── web_ui.py                                 # Server HTTP lokal terhubung ke seluruh engine modul
+├── web_ui.html                               # Halaman antarmuka grafis ringan
+├── MULAI_APP.bat                             # Terminal Dashboard Hub Berwarna
 ├── app_hub.py                                # Launcher UI interaktif untuk seluruh 12 modul
 ├── ui_theme.py                               # Tema Rich UI (Panels, Gradient Header, Tables)
 ├── 1_SETUP_SEKALI_KLIK.bat                   # Setup otomatis library & dependensi sekali klik
