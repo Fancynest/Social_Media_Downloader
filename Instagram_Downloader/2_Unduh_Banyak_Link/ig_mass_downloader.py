@@ -8,6 +8,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
+_ui_root = Path(__file__).resolve().parent.parent.parent
+if str(_ui_root) not in sys.path:
+    sys.path.insert(0, str(_ui_root))
+from ui_theme import print_banner, print_kv_panel, print_summary_table
+
 if sys.platform.startswith("win"):
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -276,9 +281,7 @@ def download_with_ytdlp(ytdlp_bin: str, url: str, output_folder: Path) -> bool:
 
 
 def main():
-    print("=" * 60)
-    print(" INSTAGRAM MASS DOWNLOADER (DAFTAR TAUTAN)")
-    print("=" * 60)
+    print_banner("INSTAGRAM MASS DOWNLOADER (DAFTAR TAUTAN)", "Foto, Video & Reels • Instaloader + yt-dlp + gallery-dl", accent="magenta")
 
     if not LINKS_FILE.exists():
         with open(LINKS_FILE, "w", encoding="utf-8") as f:
@@ -310,9 +313,11 @@ def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     ytdlp_bin = find_ytdlp()
 
-    print(f" Folder Simpan : {OUTPUT_DIR}")
-    print(f" Total Tautan  : {len(links)}")
-    print(f" Simpan Caption: {'Ya (.txt)' if save_caption else 'Tidak (Hanya Foto/Video)'}\n")
+    print_kv_panel("STATUS ANTREAN INSTAGRAM", [
+        ("Folder Simpan", str(OUTPUT_DIR)),
+        ("Total Tautan", f"{len(links)} link"),
+        ("Simpan Caption", "Ya (.txt)" if save_caption else "Tidak (Hanya Media)"),
+    ], border_style="magenta")
 
     loader = get_instaloader_instance(save_caption=save_caption)
     success, skipped, failed = 0, 0, 0
@@ -376,15 +381,13 @@ def main():
         print("-" * 60)
         time.sleep(random.uniform(1.2, 1.8))
 
-    print("\n" + "=" * 60)
-    print(" RINGKASAN PENGUNDUHAN")
-    print("=" * 60)
-    print(f" Total Diproses : {len(links)}")
-    print(f" Berhasil       : {success}")
-    print(f" Dilewati       : {skipped}")
-    print(f" Gagal          : {failed}")
-    print(f" Lokasi File    : {OUTPUT_DIR}")
-    print("=" * 60)
+    print_summary_table(
+        "RINGKASAN UNDUHAN INSTAGRAM",
+        ["Total", "Berhasil", "Dilewati", "Gagal"],
+        [[len(links), success, skipped, failed]],
+        footer=f"Lokasi File: {OUTPUT_DIR}",
+        border_style="green",
+    )
 
     if success > 0 and sys.platform.startswith("win"):
         try:

@@ -13,6 +13,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
+_ui_root = Path(__file__).resolve().parent.parent.parent
+if str(_ui_root) not in sys.path:
+    sys.path.insert(0, str(_ui_root))
+from ui_theme import print_banner, print_kv_panel, print_summary_table
+
 if sys.platform == "win32":
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -197,9 +202,7 @@ def download_profile(username: str, dari_tanggal: str, sampai_tanggal: str, cook
 
 
 def main():
-    print("=" * 65)
-    print("     TWITTER / X PROFILE & DATE RANGE DOWNLOADER")
-    print("=" * 65)
+    print_banner("TWITTER / X PROFILE & DATE RANGE DOWNLOADER", "gallery-dl Media Profil • Resolusi Original • Filter Tanggal", accent="bright_blue")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     profiles, dari_tanggal, sampai_tanggal = load_profiles_and_settings()
@@ -210,24 +213,16 @@ def main():
         print("    lalu tempelkan tautan profil yang ingin diunduh.")
         return
 
-    print(f"[*] Ditemukan {len(profiles)} akun profil target:")
-    for u in profiles:
-        print(f"    - @{u}")
-
     d_info = dari_tanggal if dari_tanggal else "Awal Akun"
     s_info = sampai_tanggal if sampai_tanggal else "Terbaru"
-    print(f"[*] Filter Tanggal Media: {d_info} s/d {s_info}")
-
     cookie_file = prepare_clean_cookie_file()
-    if cookie_file:
-        print(f"[*] Menggunakan file cookies: {cookie_file.name}")
-    else:
-        print("[*] Berjalan dalam mode publik anonim (tanpa cookies).")
-        print("    [!] Tips: Jika akun target memiliki konten sensitif/18+,")
-        print("        disarankan menggunakan cookies via 'BUKA_NOTEPAD_COOKIE.bat'.")
+    print_kv_panel("KONFIGURASI PROFIL", [
+        ("Target", ", ".join(f"@{u}" for u in profiles[:5]) + (f" (+{len(profiles)-5})" if len(profiles) > 5 else "")),
+        ("Rentang Waktu", f"{d_info} s/d {s_info}"),
+        ("Cookies", f"Aktif ({cookie_file.name})" if cookie_file else "Publik Anonim"),
+    ], border_style="bright_blue")
 
     gdl_cmd = find_gallery_dl()
-    print("-" * 65)
 
     total = len(profiles)
     success = 0
@@ -238,10 +233,13 @@ def main():
         if ok:
             success += 1
 
-    print("\n" + "=" * 65)
-    print(f"[✓] Selesai! Berhasil memproses {success}/{total} profil.")
-    print(f"[✓] Seluruh berkas tersimpan di folder: {OUTPUT_DIR}")
-    print("=" * 65)
+    print_summary_table(
+        "RINGKASAN PROFIL X / TWITTER",
+        ["Total Profil", "Berhasil", "Folder"],
+        [[total, success, OUTPUT_DIR.name]],
+        footer=f"Seluruh berkas tersimpan di: {OUTPUT_DIR}",
+        border_style="green",
+    )
 
 
 if __name__ == "__main__":

@@ -16,6 +16,11 @@ from datetime import datetime, date
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Tuple
 
+_ui_root = Path(__file__).resolve().parent.parent.parent
+if str(_ui_root) not in sys.path:
+    sys.path.insert(0, str(_ui_root))
+from ui_theme import print_banner, print_kv_panel, print_summary_table
+
 try:
     import requests
     import instaloader
@@ -589,24 +594,22 @@ def main():
         input("\nTekan Enter untuk keluar...")
         return
 
-    print("=" * 65)
-    print("     INSTAGRAM ALL POSTS & DATE RANGE DOWNLOADER")
-    print("=" * 65)
+    print_banner("INSTAGRAM PROFILE & DATE RANGE DOWNLOADER", "Filter Foto/Video • Rentang Tanggal • Anti-Ban Cooldown", accent="magenta")
 
     config = read_config()
     if config:
-        print(f"[*] Ditemukan konfigurasi {len(config['targets'])} akun target:")
-        for t in config["targets"][:5]:
-            print(f"    - @{t}")
-        if len(config["targets"]) > 5:
-            print(f"    ... dan {len(config['targets']) - 5} akun lainnya.")
-
         d_str = config["dari_tanggal"].strftime("%Y-%m-%d") if config.get("dari_tanggal") else "Awal Pembuatan"
         s_str = config["sampai_tanggal"].strftime("%Y-%m-%d") if config.get("sampai_tanggal") else "Terbaru"
-        print(f"[*] Rentang Waktu  : {d_str} s/d {s_str}")
-        print(f"[*] Maksimal Post  : {config['max_posts'] if config['max_posts'] > 0 else 'Semua (Tanpa Batas)'}")
-        print(f"[*] Simpan Caption : {'Ya' if config.get('save_caption') else 'Tidak'}")
-        print(f"[*] Filter Media   : {config.get('media_type', 'semua').upper()}")
+        target_preview = ", ".join(f"@{t}" for t in config["targets"][:5])
+        if len(config["targets"]) > 5:
+            target_preview += f" (+{len(config['targets']) - 5} lainnya)"
+        print_kv_panel("KONFIGURASI TARGET", [
+            ("Target Akun", f"{len(config['targets'])} akun ({target_preview})"),
+            ("Rentang Waktu", f"{d_str} s/d {s_str}"),
+            ("Maksimal Post", str(config['max_posts']) if config['max_posts'] > 0 else "Semua (Tanpa Batas)"),
+            ("Simpan Caption", "Ya" if config.get("save_caption") else "Tidak"),
+            ("Filter Media", config.get("media_type", "semua").upper()),
+        ], border_style="magenta")
 
         pilihan = input("\nJalankan dengan pengaturan ini? (Y/n): ").strip().lower()
         if pilihan in ("n", "no"):
@@ -766,13 +769,13 @@ def main():
             print(f"\n[*] Jeda {acc_pause:.0f} detik sebelum memproses akun berikutnya...")
             time.sleep(acc_pause)
 
-    print("\n" + "=" * 65)
-    print("                 RINGKASAN PROSES DOWNLOAD")
-    print("=" * 65)
-    for r in summary_report:
-        print(f" - @{r['target']:<20} : {r['downloaded']} postingan diunduh ({r['status']})")
-    print("=" * 65)
-    print(f"[✓] Semua proses selesai. Berkas tersimpan di: {OUTPUT_DIR}\n")
+    print_summary_table(
+        "RINGKASAN PROSES DOWNLOAD",
+        ["Akun Target", "Diunduh", "Status"],
+        [[f"@{r['target']}", f"{r['downloaded']} post", r["status"]] for r in summary_report],
+        footer=f"Semua proses selesai. Berkas tersimpan di: {OUTPUT_DIR}",
+        border_style="green",
+    )
 
 
 if __name__ == "__main__":

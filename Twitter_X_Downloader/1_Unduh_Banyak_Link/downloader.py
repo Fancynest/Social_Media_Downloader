@@ -19,6 +19,11 @@ from datetime import datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+_ui_root = Path(__file__).resolve().parent.parent.parent
+if str(_ui_root) not in sys.path:
+    sys.path.insert(0, str(_ui_root))
+from ui_theme import print_banner, print_kv_panel, print_summary_table
+
 if sys.platform == "win32":
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -423,19 +428,12 @@ def load_links():
 
 
 def main():
-    print("=" * 65)
-    print("      TWITTER / X BATCH DOWNLOADER (FOTO & VIDEO)")
-    print("=" * 65)
+    print_banner("TWITTER / X BATCH DOWNLOADER", "Foto Resolusi Asli & Video Terbaik • gallery-dl + yt-dlp", accent="bright_blue")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     ytdlp_bin = find_ytdlp()
     cookie_file = prepare_clean_cookie_file()
     archive = load_archive()
-
-    if cookie_file:
-        print(f"[*] Menggunakan file cookies: {cookie_file.name}")
-    else:
-        print("[*] Berjalan dalam mode publik anonim (tanpa cookies).")
 
     links = load_links()
     if not links:
@@ -444,8 +442,11 @@ def main():
         print("    lalu tempelkan tautan postingan yang ingin diunduh.")
         return
 
-    print(f"[*] Ditemukan {len(links)} tautan dalam antrean.")
-    print("-" * 65)
+    print_kv_panel("STATUS ANTREAN", [
+        ("Cookies", f"Aktif ({cookie_file.name})" if cookie_file else "Publik Anonim"),
+        ("Total Tautan", f"{len(links)} postingan"),
+        ("Folder Output", str(OUTPUT_DIR)),
+    ], border_style="bright_blue")
 
     success_count = 0
     total = len(links)
@@ -486,10 +487,13 @@ def main():
         else:
             print(f"     [x] Gagal mengunduh postingan: {url}")
 
-    print("\n" + "=" * 65)
-    print(f"[✓] Selesai! Berhasil mengunduh: {success_count}/{total} postingan.")
-    print(f"[✓] Seluruh berkas tersimpan di: {OUTPUT_DIR}")
-    print("=" * 65)
+    print_summary_table(
+        "RINGKASAN UNDUHAN X / TWITTER",
+        ["Total Antrean", "Berhasil", "Gagal", "Folder"],
+        [[total, success_count, total - success_count, OUTPUT_DIR.name]],
+        footer=f"Selesai! Seluruh berkas tersimpan di: {OUTPUT_DIR}",
+        border_style="green",
+    )
 
 
 if __name__ == "__main__":

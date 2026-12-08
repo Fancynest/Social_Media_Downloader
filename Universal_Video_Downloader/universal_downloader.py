@@ -13,6 +13,11 @@ import subprocess
 from pathlib import Path
 from typing import Optional, List
 
+_ui_root = Path(__file__).resolve().parent.parent
+if str(_ui_root) not in sys.path:
+    sys.path.insert(0, str(_ui_root))
+from ui_theme import print_banner, print_kv_panel, print_summary_table
+
 if sys.platform == "win32":
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -157,14 +162,13 @@ def main():
 
     cookie_path = prepare_clean_cookie_file()
 
-    print("\n" + "=" * 65)
-    print(" MEMULAI PENGUNDUHAN VIDEO UNIVERSAL")
-    print("=" * 65)
-    print(f"Total Link     : {len(links)} video")
-    print(f"Folder Output  : {OUTPUT_DIR.resolve()}")
-    print(f"Cookies Aktif  : {'Ya (' + cookie_path.name + ')' if cookie_path else 'Tidak'}")
-    print(f"Merge Kualitas : Kualitas Terbaik (Video + Audio -> MP4)")
-    print("=" * 65 + "\n")
+    print_banner("UNIVERSAL WEB VIDEO DOWNLOADER", "1000+ Situs • 16-Thread Fragment • Cloudflare TLS Impersonate", accent="yellow")
+    print_kv_panel("KONFIGURASI", [
+        ("Total Link", f"{len(links)} video"),
+        ("Cookies Aktif", f"Ya ({cookie_path.name})" if cookie_path else "Tidak"),
+        ("Merge Kualitas", "Terbaik (Video + Audio -> MP4)"),
+        ("Folder Output", str(OUTPUT_DIR.resolve())),
+    ], border_style="yellow")
 
     success_count = 0
     fail_count = 0
@@ -209,14 +213,13 @@ def main():
             print(f"     [!] Terjadi kesalahan sistem: {e}\n")
             fail_count += 1
 
-    print("=" * 65)
-    print(" RINGKASAN UNDUHAN")
-    print("=" * 65)
-    print(f"- Total Link : {len(links)}")
-    print(f"- Berhasil   : {success_count}")
-    print(f"- Gagal      : {fail_count}")
-    print(f"- File Video : {OUTPUT_DIR.resolve()}")
-    print("=" * 65)
+    print_summary_table(
+        "RINGKASAN UNDUHAN UNIVERSAL",
+        ["Total Link", "Berhasil", "Gagal", "Folder"],
+        [[len(links), success_count, fail_count, OUTPUT_DIR.name]],
+        footer=f"File Video tersimpan di: {OUTPUT_DIR.resolve()}",
+        border_style="green",
+    )
 
 
 if __name__ == "__main__":

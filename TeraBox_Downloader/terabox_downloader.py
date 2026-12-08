@@ -15,6 +15,12 @@ import shutil
 import subprocess
 from urllib.parse import urlparse, parse_qs, unquote
 from datetime import datetime
+from pathlib import Path
+
+_ui_root = Path(__file__).resolve().parent.parent
+if str(_ui_root) not in sys.path:
+    sys.path.insert(0, str(_ui_root))
+from ui_theme import print_banner, print_kv_panel, print_summary_table
 
 try:
     from curl_cffi import requests
@@ -487,20 +493,9 @@ def process_single_link(session, raw_url, cookies_dict, history):
     return success_count > 0
 
 def main():
-    print("=" * 65)
-    print("   TERABOX MASTER ORIGINAL DOWNLOADER (16 THREADS ACCELERATED)   ")
-    print("   Format   : Video, Foto, Dokumen Full Original Bit-for-Bit     ")
-    print("   Engine   : curl_cffi Chrome Impersonation + aria2c 16-Thread  ")
-    print("   Fitur    : Mendukung Satu File Satuan maupun 1 Folder Penuh   ")
-    print("=" * 65)
+    print_banner("TERABOX MASTER ORIGINAL DOWNLOADER", "Lossless Bit-for-Bit • curl_cffi Chrome • aria2c 16-Thread • Folder Crawl", accent="green")
 
     cookies_dict = parse_cookies()
-    if cookies_dict:
-        print(f"[*] Cookie terdeteksi ({len(cookies_dict)} parameter termuat).")
-    else:
-        print("[!] Tidak ada cookie terdeteksi di input_cookie.txt.")
-        print("    (Untuk file besar >500MB disarankan mengisi cookie 'ndus' dari browser).")
-
     session = create_session(cookies_dict)
     history = load_history()
 
@@ -522,8 +517,11 @@ def main():
             print("[*] Selesai. Tidak ada tautan yang diproses.")
             return
 
-    print(f"\n[*] Total {len(links)} tautan TeraBox siap diunduh.")
-    print(f"[*] Lokasi penyimpanan: {DOWNLOAD_DIR}\n")
+    print_kv_panel("STATUS TERABOX", [
+        ("Cookies", f"Termuat ({len(cookies_dict)} param)" if cookies_dict else "Tidak ada (disarankan 'ndus' untuk >500MB)"),
+        ("Total Tautan", f"{len(links)} tautan"),
+        ("Penyimpanan", str(DOWNLOAD_DIR)),
+    ], border_style="green")
 
     successful_links = 0
     for idx, link in enumerate(links, 1):
@@ -533,10 +531,13 @@ def main():
             successful_links += 1
         print("-" * 65)
 
-    print("\n" + "=" * 65)
-    print(f"[✓] Selesai! Berhasil memproses {successful_links}/{len(links)} tautan.")
-    print(f"[✓] Semua berkas tersimpan di: {DOWNLOAD_DIR}")
-    print("=" * 65)
+    print_summary_table(
+        "RINGKASAN UNDUHAN TERABOX",
+        ["Total Tautan", "Berhasil", "Folder"],
+        [[len(links), successful_links, os.path.basename(DOWNLOAD_DIR)]],
+        footer=f"Semua berkas tersimpan di: {DOWNLOAD_DIR}",
+        border_style="green",
+    )
 
 if __name__ == "__main__":
     main()

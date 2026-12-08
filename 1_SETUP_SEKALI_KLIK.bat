@@ -40,7 +40,7 @@ echo [OK] Python terdeteksi!
 
 echo.
 echo [*] Memasang dan memperbarui seluruh library yang dibutuhkan...
-echo     (yt-dlp, instaloader, gallery-dl, requests, curl_cffi)
+echo     (yt-dlp, instaloader, gallery-dl, requests, curl_cffi, Pillow, rich)
 echo.
 
 "%PYTHON_BIN%" -m pip install -r "%~dp0requirements.txt"
@@ -67,16 +67,18 @@ echo.
 echo =====================================================================
 echo [OK] SEMUA PERSIAPAN SELESAI!
 echo =====================================================================
-echo Anda sekarang bisa langsung membuka folder downloader mana saja:
+echo Anda sekarang bisa langsung klik MULAI_APP.bat di folder utama
+echo atau membuka folder downloader masing-masing:
 echo   1. YouTube_Downloader/
 echo   2. Instagram_Downloader/
 echo   3. Twitter_X_Downloader/
 echo   4. TikTok_Downloader/
 echo   5. Universal_Video_Downloader/ (1000+ Situs Tube/Dewasa/Web)
 echo   6. TeraBox_Downloader/ (Master Original Lossless 16-Thread)
-echo   7. Followers_Scraper/
+echo   7. MyReadingManga_Downloader/ (High-Res PDF)
+echo   8. Followers_Scraper/
 echo.
-echo Lalu klik DOWNLOAD_SEKARANG.bat, UNDUH_VIDEO.bat, atau UNDUH_TERABOX.bat.
+echo Lalu klik MULAI_APP.bat atau launcher .bat di folder terkait.
 echo =====================================================================
 echo.
 pause

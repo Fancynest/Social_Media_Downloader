@@ -13,6 +13,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
+_ui_root = Path(__file__).resolve().parent.parent.parent
+if str(_ui_root) not in sys.path:
+    sys.path.insert(0, str(_ui_root))
+from ui_theme import print_banner, print_kv_panel, print_summary_table
+
 if sys.platform == "win32":
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -92,9 +97,7 @@ def load_links():
 
 
 def main():
-    print("=" * 65)
-    print("        YOUTUBE BATCH DOWNLOADER (VIDEO, SHORTS, PLAYLIST)")
-    print("=" * 65)
+    print_banner("YOUTUBE BATCH DOWNLOADER", "Video, Shorts & Playlist • Kualitas Tertinggi MP4", accent="red")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     links = load_links()
@@ -105,15 +108,13 @@ def main():
         print("    lalu tempelkan tautan video YouTube yang ingin diunduh.")
         return
 
-    print(f"[*] Ditemukan {len(links)} tautan dalam antrean.")
-
     cookie_file = prepare_clean_cookie_file()
-    if cookie_file:
-        print(f"[*] Menggunakan file cookies: {cookie_file.name}")
-    else:
-        print("[*] Berjalan dalam mode anonim (tanpa cookies).")
-
     has_ffmpeg = shutil.which("ffmpeg") is not None
+    print_kv_panel("STATUS ANTREAN YOUTUBE", [
+        ("Total Tautan", f"{len(links)} link"),
+        ("Cookies", cookie_file.name if cookie_file else "Mode Anonim"),
+        ("FFmpeg Remux", "Aktif (Video + Audio MP4)" if has_ffmpeg else "Fallback Tunggal"),
+    ], border_style="red")
     if has_ffmpeg:
         format_spec = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best"
     else:
@@ -166,10 +167,13 @@ def main():
             except Exception as e:
                 print(f"[x] Kendala saat mengunduh {url}: {e}")
 
-    print("\n" + "=" * 65)
-    print(f"[✓] Pengunduhan selesai! Berhasil diproses: {success}/{total}")
-    print(f"[✓] Berkas tersimpan di folder: {OUTPUT_DIR}")
-    print("=" * 65)
+    print_summary_table(
+        "RINGKASAN UNDUHAN YOUTUBE",
+        ["Total", "Berhasil", "Folder"],
+        [[total, success, OUTPUT_DIR.name]],
+        footer=f"Berkas tersimpan di folder: {OUTPUT_DIR}",
+        border_style="green",
+    )
 
 
 if __name__ == "__main__":

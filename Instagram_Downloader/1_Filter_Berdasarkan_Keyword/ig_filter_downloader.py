@@ -7,7 +7,12 @@ import random
 import getpass
 import argparse
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional
+
+_ui_root = Path(__file__).resolve().parent.parent.parent
+if str(_ui_root) not in sys.path:
+    sys.path.insert(0, str(_ui_root))
+from ui_theme import print_banner, print_summary_table, Tuple
 
 if sys.platform.startswith("win"):
     try:
@@ -604,9 +609,7 @@ def main():
         input("\nTekan Enter untuk keluar...")
         return
 
-    print("=" * 60)
-    print(" INSTAGRAM MEDIA DOWNLOADER (PROFILE / FILTER / RENTANG WAKTU)")
-    print("=" * 60)
+    print_banner("INSTAGRAM MEDIA DOWNLOADER (FILTER KEYWORD)", "Filter Kata Kunci & Tagar • Rentang Waktu", accent="magenta")
 
     config = read_config()
     if config:
@@ -784,19 +787,13 @@ def main():
             print("\n[*] Jeda 3 detik sebelum melanjutkan ke target berikutnya...")
             time.sleep(3)
 
-    # Rekapitulasi Akhir
-    print("\n" + "=" * 60)
-    print(" REKAPITULASI PEMINDAIAN KESELURUHAN")
-    print("=" * 60)
-    print(f" Total Akun Diproses  : {len(account_summary)} dari {total_accounts}")
-    print(f" Total Postingan Dicek: {global_scanned}")
-    print(f" Total Cocok Diunduh  : {global_matched}")
-    print("-" * 60)
-    print(f" {'Akun Target':<22} | {'Dicek':<8} | {'Cocok':<8} | {'Status'}")
-    print("-" * 60)
-    for s in account_summary:
-        print(f" @{s['account']:<21} | {s['scanned']:<8} | {s['matched']:<8} | {s['status']}")
-    print("=" * 60)
+    print_summary_table(
+        "REKAPITULASI PEMINDAIAN INSTAGRAM",
+        ["Akun Target", "Dicek", "Cocok", "Status"],
+        [[f"@{s['account']}", s["scanned"], s["matched"], s["status"]] for s in account_summary],
+        footer=f"Total Cocok Diunduh: {global_matched} postingan -> {OUTPUT_DIR}",
+        border_style="green",
+    )
 
     if global_matched > 0 and sys.platform.startswith("win"):
         try:

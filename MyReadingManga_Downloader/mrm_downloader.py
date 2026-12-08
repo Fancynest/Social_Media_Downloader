@@ -15,6 +15,11 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse, urlunparse, parse_qs, urlencode
 from typing import List, Tuple, Dict, Optional
 
+_ui_root = Path(__file__).resolve().parent.parent
+if str(_ui_root) not in sys.path:
+    sys.path.insert(0, str(_ui_root))
+from ui_theme import print_banner, print_kv_panel, print_summary_table
+
 if sys.platform == "win32":
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -364,9 +369,7 @@ def process_manga(session, raw_url: str) -> bool:
 
 
 def main():
-    print("=" * 65)
-    print("      MYREADINGMANGA -> HIGH-RES PDF DOWNLOADER")
-    print("=" * 65)
+    print_banner("MYREADINGMANGA -> HIGH-RES PDF DOWNLOADER", "Auto Multi-Halaman • Resolusi Asli • Native Pillow PDF", accent="bright_magenta")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     cookies, ua = load_cookies_and_ua()
@@ -376,9 +379,6 @@ def main():
     if cookies:
         for k, v in cookies.items():
             session.cookies.set(k, v, domain=".myreadingmanga.info", path="/")
-        print(f"[*] Cookie termuat ({len(cookies)} parameter).")
-    else:
-        print("[!] input_cookie.txt kosong. Jika muncul error 403 Verification Required, tempel cookie browser Anda.")
 
     links = load_links()
     if not links:
@@ -389,8 +389,11 @@ def main():
         links = [raw]
 
     history = load_history()
-    print(f"[*] Antrean     : {len(links)} tautan manga")
-    print(f"[*] Output PDF  : {OUTPUT_DIR}\n")
+    print_kv_panel("KONFIGURASI PDF", [
+        ("Cookies", f"Termuat ({len(cookies)} param)" if cookies else "Kosong (isi jika muncul 403)"),
+        ("Antrean", f"{len(links)} tautan manga"),
+        ("Output PDF", str(OUTPUT_DIR)),
+    ], border_style="bright_magenta")
 
     ok_count = 0
     for idx, url in enumerate(links, 1):
@@ -407,10 +410,13 @@ def main():
             ok_count += 1
         print("-" * 65)
 
-    print("\n" + "=" * 65)
-    print(f"[✓] Selesai! Berhasil membuat {ok_count}/{len(links)} file PDF.")
-    print(f"[✓] Lokasi: {OUTPUT_DIR}")
-    print("=" * 65)
+    print_summary_table(
+        "RINGKASAN PEMBUATAN PDF",
+        ["Total Tautan", "Berhasil", "Folder"],
+        [[len(links), f"{ok_count} PDF", OUTPUT_DIR.name]],
+        footer=f"Lokasi PDF tersimpan di: {OUTPUT_DIR}",
+        border_style="green",
+    )
 
 
 if __name__ == "__main__":

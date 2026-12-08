@@ -13,6 +13,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
+_ui_root = Path(__file__).resolve().parent.parent.parent
+if str(_ui_root) not in sys.path:
+    sys.path.insert(0, str(_ui_root))
+from ui_theme import print_banner, print_kv_panel, print_summary_table
+
 if sys.platform == "win32":
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -157,9 +162,7 @@ def download_profile_with_gallery_dl(user: str, dest_dir: Path, cookie_file: Pat
 
 
 def main():
-    print("=" * 65)
-    print("       TIKTOK PROFILE & DATE RANGE DOWNLOADER")
-    print("=" * 65)
+    print_banner("TIKTOK PROFILE & DATE RANGE DOWNLOADER", "Seluruh Video Profil • Filter Tanggal • Folder Kreator", accent="bright_cyan")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     profiles, dari_tanggal, sampai_tanggal = load_profiles_and_settings()
@@ -170,19 +173,14 @@ def main():
         print("    lalu tempelkan tautan atau username TikTok yang ingin diunduh.")
         return
 
-    print(f"[*] Ditemukan {len(profiles)} profil TikTok target:")
-    for user, url in profiles:
-        print(f"    - @{user} ({url})")
-
     d_info = f"{dari_tanggal[:4]}-{dari_tanggal[4:6]}-{dari_tanggal[6:]}" if dari_tanggal else "Awal Akun"
     s_info = f"{sampai_tanggal[:4]}-{sampai_tanggal[4:6]}-{sampai_tanggal[6:]}" if sampai_tanggal else "Terbaru"
-    print(f"[*] Filter Tanggal Video: {d_info} s/d {s_info}")
-
     cookie_file = prepare_clean_cookie_file()
-    if cookie_file:
-        print(f"[*] Menggunakan file cookies: {cookie_file.name}")
-    else:
-        print("[*] Berjalan dalam mode anonim (tanpa cookies).")
+    print_kv_panel("KONFIGURASI PROFIL TIKTOK", [
+        ("Target Profil", ", ".join(f"@{u}" for u, _ in profiles[:5])),
+        ("Filter Tanggal", f"{d_info} s/d {s_info}"),
+        ("Cookies", cookie_file.name if cookie_file else "Mode Anonim"),
+    ], border_style="bright_cyan")
 
     try:
         import yt_dlp
@@ -250,10 +248,13 @@ def main():
         else:
             print(f"     [x] Gagal memproses profil: @{user}")
 
-    print("\n" + "=" * 65)
-    print(f"[✓] Selesai! Berhasil memproses {success}/{total_profiles} profil.")
-    print(f"[✓] Seluruh video tersimpan di folder: {OUTPUT_DIR}")
-    print("=" * 65)
+    print_summary_table(
+        "RINGKASAN PROFIL TIKTOK",
+        ["Total Profil", "Berhasil", "Folder"],
+        [[total_profiles, success, OUTPUT_DIR.name]],
+        footer=f"Seluruh video tersimpan di folder: {OUTPUT_DIR}",
+        border_style="green",
+    )
 
 
 if __name__ == "__main__":
